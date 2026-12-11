@@ -1,25 +1,26 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
+using booking.Common;
 
 namespace booking.DTOs.Hotels
 {
     public class UpdateHotelDto
     {
         [Required(ErrorMessage = "Name is required.")]
-        [StringLength(100, ErrorMessage = "Name cannot exceed 100 characters.")]
-        [MinLength(2, ErrorMessage = "Name must be at least 2 characters long.")]
+        [StringLength(HotelLimits.NameMax, ErrorMessage = "Name cannot exceed {1} characters.")]
+        [MinLength(HotelLimits.NameMin, ErrorMessage = "Name must be at least {1} characters long.")]
         public required string Name { get; set; }
 
         [Required(ErrorMessage = "Address is required.")]
-        [StringLength(200, ErrorMessage = "Address cannot exceed 200 characters.")]
-        [MinLength(5, ErrorMessage = "Address must be at least 5 characters long.")]
+        [StringLength(HotelLimits.AddressMax, ErrorMessage = "Address cannot exceed {1} characters.")]
+        [MinLength(HotelLimits.AddressMin, ErrorMessage = "Address must be at least {1} characters long.")]
         public required string Address { get; set; }
 
         [Required(ErrorMessage = "City is required.")]
-        [StringLength(100, ErrorMessage = "City cannot exceed 100 characters.")]
-        [MinLength(2, ErrorMessage = "City must be at least 2 characters long.")]
+        [StringLength(HotelLimits.CityMax, ErrorMessage = "City cannot exceed {1} characters.")]
+        [MinLength(HotelLimits.CityMin, ErrorMessage = "City must be at least {1} characters long.")]
         public required string City { get; set; }
 
-        [StringLength(500, ErrorMessage = "Description cannot exceed 500 characters.")]
+        [StringLength(HotelLimits.DescriptionMax, ErrorMessage = "Description cannot exceed {1} characters.")]
         public string? Description { get; set; }
     }
 }
