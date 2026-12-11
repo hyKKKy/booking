@@ -51,20 +51,20 @@ namespace booking.Data
                 .HasIndex(b => new { b.RoomTypeId, b.CheckIn, b.CheckOut });
 
             modelBuilder.Entity<Booking>()
-                .HasOne(b => b.User)          // у брони один User
-                .WithMany(u => u.Bookings)    // у юзера много Bookings
-                .HasForeignKey(b => b.UserId) // через этот FK
-                .OnDelete(DeleteBehavior.Restrict);  // поведение при удалении
+                .HasOne(b => b.User)
+                .WithMany(u => u.Bookings)
+                .HasForeignKey(b => b.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<Booking>()
-                .HasOne(b => b.RoomType)      // у брони один RoomType
-                .WithMany(rt => rt.Bookings)  // у RoomType много Bookings
-                .HasForeignKey(b => b.RoomTypeId) // через этот FK
-                .OnDelete(DeleteBehavior.Restrict);  // поведение при удалении
+                .HasOne(b => b.RoomType)
+                .WithMany(rt => rt.Bookings)
+                .HasForeignKey(b => b.RoomTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<Booking>()
-                .HasOne(b => b.Room)          // у брони один Room
-                .WithMany(r => r.Bookings)    // у Room много Bookings
-                .HasForeignKey(b => b.RoomId) // через этот FK
-                .OnDelete(DeleteBehavior.Restrict);  // поведение при удалении
+                .HasOne(b => b.Room)
+                .WithMany(r => r.Bookings)
+                .HasForeignKey(b => b.RoomId)
+                .OnDelete(DeleteBehavior.Restrict);
 
         }
 
