@@ -1,4 +1,5 @@
-﻿using booking.Data;
+﻿using booking.Common;
+using booking.Data;
 using Microsoft.AspNetCore.Mvc;
 using booking.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -33,7 +34,7 @@ namespace booking.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetRoomTypes([FromQuery] Guid? hotelId)
+        public async Task<IActionResult> GetRoomTypes([FromQuery] Guid? hotelId, [FromQuery] PageQuery paging, CancellationToken cancellationToken)
         {
             IQueryable<RoomType> query = _context.RoomTypes;
 
@@ -44,6 +45,7 @@ namespace booking.Controllers
 
             var roomTypes = await query
                 .OrderBy(rt => rt.Name)
+                .ThenBy(rt => rt.Id)
                 .Select(rt => new RoomTypeDto
                 {
                     Id = rt.Id,
@@ -53,9 +55,9 @@ namespace booking.Controllers
                     Description = rt.Description,
                     HotelId = rt.HotelId
                 })
-                .ToListAsync();
+                .ToPagedAsync(paging, cancellationToken);
 
-            return Ok(roomTypes);
+            return this.PagedOk(roomTypes);
         }
 
 
