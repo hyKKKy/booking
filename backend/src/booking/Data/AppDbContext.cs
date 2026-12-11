@@ -38,9 +38,15 @@ namespace booking.Data
                 .Property(r => r.Number)
                 .HasMaxLength(RoomLimits.NumberMax);
 
-            modelBuilder.Entity<User>()
-                .HasIndex(u => u.Email)
-                .IsUnique();
+            modelBuilder.Entity<User>(user =>
+            {
+                user.Property(u => u.Name).HasMaxLength(UserLimits.NameMax);
+                user.Property(u => u.Email).HasMaxLength(UserLimits.EmailMax);
+                user.HasIndex(u => u.Email).IsUnique();
+                // The API lower-cases emails; the database refuses anything else, so a write that
+                // skips the API cannot create an account that can never sign in.
+                user.ToTable(t => t.HasCheckConstraint("CK_Users_Email_Lowercase", "\"Email\" = lower(\"Email\")"));
+            });
             modelBuilder.Entity<RoomType>()
                 .HasIndex(rt => new { rt.HotelId, rt.Name })
                 .IsUnique();

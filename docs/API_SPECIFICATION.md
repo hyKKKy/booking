@@ -1,7 +1,23 @@
 # API Specification
 
 The full schema is in Swagger. This document describes access rules and response codes.
-Only the search and booking endpoints are documented so far.
+Only the auth, search and booking endpoints are documented so far.
+
+## Auth
+
+| Method and route | Access | Success | Errors |
+|---|---|---|---|
+| `POST /api/auth/register` | anyone | `201` + user (`Location`: `/api/auth/me`) | `400` invalid input, `409` email already used |
+| `POST /api/auth/login` | anyone | `200` + `{ "token": "..." }` | `400` missing or oversized values, `401` wrong email or password |
+| `GET /api/auth/me` | signed-in user | `200` + user | `401`, `404` user no longer exists |
+
+Register body: `name` (2-100 characters), `email` (valid, at most 254), `password` (at least 8 characters and at
+most 72 bytes). Emails are stored and compared in lower case. New users always get the `RegularUser`
+role; a `role` field in the request is ignored. Login answers the same `401` for an unknown email and for
+a wrong password.
+
+User response: `{ "id": "...", "name": "...", "email": "...", "role": "RegularUser" }`. It never contains
+the password hash.
 
 ## Search
 
