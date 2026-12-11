@@ -1,7 +1,40 @@
 # API Specification
 
 The full schema is in Swagger. This document describes access rules and response codes.
-Only the booking endpoints are documented so far.
+Only the search and booking endpoints are documented so far.
+
+## Search
+
+`GET /api/search/room-types?city=Lviv&checkIn=2030-05-01&checkOut=2030-05-04&guests=2`
+
+Public. The city is trimmed and matched ignoring case. Returns the room types in that city that fit the guests and have a free room on every night
+of the stay, cheapest first, at most 100. `400` for a missing or invalid parameter (city 2-100
+characters, guests 1-10, stay rules from [business rules](BUSINESS_RULES.md)). Binding errors come
+as `ValidationProblemDetails` (with `errors`), stay rule errors as `ProblemDetails` (with `detail`).
+
+```json
+[
+  {
+    "roomTypeId": "...",
+    "roomTypeName": "Double",
+    "capacity": 2,
+    "description": null,
+    "hotelId": "...",
+    "hotelName": "Crown",
+    "city": "Lviv",
+    "address": "Main street 1",
+    "availableRooms": 2,
+    "totalPrice": 450.00,
+    "nights": [
+      { "date": "2030-05-01", "price": 100.00 },
+      { "date": "2030-05-02", "price": 250.00 },
+      { "date": "2030-05-03", "price": 100.00 }
+    ]
+  }
+]
+```
+
+The answer is advisory: rooms can be taken a moment later, and `POST /api/bookings` checks again.
 
 ## Bookings
 

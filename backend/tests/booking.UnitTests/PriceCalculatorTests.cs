@@ -25,6 +25,22 @@ namespace booking.UnitTests
         }
 
         [Fact]
+        public void Nightly_OverrideOnOneNight_ListsEveryNightWithItsPrice()
+        {
+            var overrides = new Dictionary<DateOnly, decimal> { [CheckIn.AddDays(1)] = 250m };
+
+            var nights = PriceCalculator.Nightly(100m, overrides, CheckIn, CheckIn.AddDays(3));
+
+            Assert.Equal(
+                [
+                    new NightPrice(CheckIn, 100m),
+                    new NightPrice(CheckIn.AddDays(1), 250m),
+                    new NightPrice(CheckIn.AddDays(2), 100m)
+                ],
+                nights);
+        }
+
+        [Fact]
         public void Total_OverrideOnCheckOutDay_IsNotCharged()
         {
             var overrides = new Dictionary<DateOnly, decimal> { [CheckIn.AddDays(2)] = 999m };

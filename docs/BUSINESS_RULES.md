@@ -17,6 +17,14 @@
 - Active statuses occupy a room: `Pending`, `Confirmed`, `CheckedIn`.
 - Available rooms = rooms of the type − the highest number of active bookings on any single night of the stay.
 
+## Search
+
+- A room type is listed when its hotel is in the requested city (spaces around the name ignored, case ignored), its capacity is at
+  least the number of guests, it has at least one room, and at least one room is free on every night.
+- `availableRooms` is the number of rooms free on every night of the stay.
+- Prices are listed per night and use the same rule as booking (override for the date, else base price).
+- Results are ordered by total price, then hotel name, then room type name, and cut off at 100.
+
 ## Booking statuses
 
 | From | To | Who |
