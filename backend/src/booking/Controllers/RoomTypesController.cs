@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using booking.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using booking.DTOs.RoomTypes;
 
 namespace booking.Controllers
@@ -12,9 +12,6 @@ namespace booking.Controllers
     [Route("api/[controller]")]
     public class RoomTypesController : ControllerBase
     {
-
-        private const int SqlUniqueIndexViolation = 2601;
-        private const int SqlUniqueConstraintViolation = 2627;
 
         private readonly AppDbContext _context;
 
@@ -38,7 +35,7 @@ namespace booking.Controllers
 
         private static bool IsUniqueViolation(DbUpdateException ex)
         {
-            return ex.InnerException is SqlException sql && (sql.Number == SqlUniqueIndexViolation || sql.Number == SqlUniqueConstraintViolation);
+            return ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
         }
 
         [HttpGet]

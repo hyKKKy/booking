@@ -25,7 +25,8 @@ namespace booking.Entities
         public Status Status { get; set; } = Status.Pending;
         public decimal TotalPrice { get; set; }
         public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
-        public byte[] RowVersion { get; set; } = [];
+        // Maps to the PostgreSQL xmin system column: it changes on every update of the row.
+        public uint RowVersion { get; set; }
 
         public Result Confirm()
         {
