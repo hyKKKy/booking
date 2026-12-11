@@ -17,7 +17,7 @@ namespace booking.Controllers
         private const int SqlUniqueConstraintViolation = 2627;
 
         private readonly AppDbContext _context;
-        
+
         public RoomTypesController(AppDbContext context)
         {
             _context = context;
