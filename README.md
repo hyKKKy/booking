@@ -52,6 +52,8 @@ Swagger UI is available at the URL from `Properties/launchSettings.json`.
 dotnet test backend/BookingPlatform.sln
 ```
 
+The integration tests start PostgreSQL in Docker, so Docker must be running.
+
 ## Local infrastructure
 
 `docker compose up -d db` (see above) starts PostgreSQL; data is kept in the `db-data` volume.
