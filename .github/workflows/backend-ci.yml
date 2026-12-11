@@ -1,0 +1,55 @@
+name: backend-ci
+
+on:
+  # No paths filter on pull requests: build-test is a required check,
+  # so it must run on every PR or GitHub would block the merge.
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+    paths:
+      - 'backend/**'
+      - '.config/dotnet-tools.json'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore
+        run: dotnet restore backend/BookingPlatform.sln
+
+      - name: Build
+        run: dotnet build backend/BookingPlatform.sln -c Release --no-restore
+
+      - name: Check formatting
+        run: dotnet format backend/BookingPlatform.sln --verify-no-changes --no-restore
+
+      - name: Test
+        run: dotnet test backend/BookingPlatform.sln -c Release --no-build
+
+      - name: Restore local tools
+        run: dotnet tool restore
+
+      # Fails when the EF model changed without a migration. No database is needed.
+      - name: Check for pending model changes
+        working-directory: backend/src/booking
+        run: dotnet ef migrations has-pending-model-changes --configuration Release --no-build

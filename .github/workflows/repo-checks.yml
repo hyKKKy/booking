@@ -1,0 +1,42 @@
+name: repo-checks
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repo-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  english-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # git grep exits with 0 on a match, 1 on no match and above 1 on an error.
+      - name: Check for Cyrillic text
+        env:
+          LC_ALL: C.UTF-8
+        run: |
+          status=0
+          git grep -nIP '[\x{0400}-\x{04FF}]' -- . ':!frontend/messages/uk/**' || status=$?
+
+          if [ "$status" -eq 0 ]; then
+            echo "::error::Cyrillic text is allowed only in frontend/messages/uk/"
+            exit 1
+          fi
+
+          if [ "$status" -ne 1 ]; then
+            echo "::error::git grep failed with exit code $status"
+            exit "$status"
+          fi

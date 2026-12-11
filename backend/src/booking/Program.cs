@@ -59,8 +59,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseAuthentication();   // сначала «кто ты» — проверить токен
-app.UseAuthorization();    // потом «что тебе можно» — проверить права
+app.UseAuthentication();   // first "who are you": validate the token
+app.UseAuthorization();    // then "what are you allowed to do": check permissions
 
 app.MapControllers();
 
