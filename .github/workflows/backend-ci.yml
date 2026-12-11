@@ -1,12 +1,10 @@
 name: backend-ci
 
 on:
+  # No paths filter on pull requests: build-test is a required check,
+  # so it must run on every PR or GitHub would block the merge.
   pull_request:
     branches: [master]
-    paths:
-      - 'backend/**'
-      - '.config/dotnet-tools.json'
-      - '.github/workflows/backend-ci.yml'
   push:
     branches: [master]
     paths:
