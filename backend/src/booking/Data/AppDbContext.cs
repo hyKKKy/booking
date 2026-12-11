@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using booking.Common;
 using booking.Entities;
 
 namespace booking.Data
@@ -19,6 +20,23 @@ namespace booking.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // Column sizes come from the same constants as the DTO validation.
+            modelBuilder.Entity<Hotel>(hotel =>
+            {
+                hotel.Property(h => h.Name).HasMaxLength(HotelLimits.NameMax);
+                hotel.Property(h => h.Address).HasMaxLength(HotelLimits.AddressMax);
+                hotel.Property(h => h.City).HasMaxLength(HotelLimits.CityMax);
+                hotel.Property(h => h.Description).HasMaxLength(HotelLimits.DescriptionMax);
+            });
+            modelBuilder.Entity<RoomType>(roomType =>
+            {
+                roomType.Property(rt => rt.Name).HasMaxLength(RoomTypeLimits.NameMax);
+                roomType.Property(rt => rt.Description).HasMaxLength(RoomTypeLimits.DescriptionMax);
+            });
+            modelBuilder.Entity<Room>()
+                .Property(r => r.Number)
+                .HasMaxLength(RoomLimits.NumberMax);
 
             modelBuilder.Entity<User>()
                 .HasIndex(u => u.Email)

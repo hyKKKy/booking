@@ -19,6 +19,13 @@ Deleting a hotel removes its room types, rooms and price overrides, unless a boo
 bookings block the deletion of a user, room type or room (`Restrict`), so the delete fails with
 SQLSTATE `23503`.
 
+## Text column sizes
+
+Hotel `Name` 100, `Address` 200, `City` 100, `Description` 500; room type `Name` 50, `Description` 200;
+room `Number` 6. These are `varchar(n)` columns with the same limits as the API validation
+(`Common/ValidationLimits.cs`), so the database refuses longer text even if it does not come through
+the API (SQLSTATE `22001`). User columns have no limits yet.
+
 ## Concurrency
 
 `RoomType.RowVersion` and `Booking.RowVersion` are mapped to the PostgreSQL `xmin` system column
