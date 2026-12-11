@@ -3,6 +3,15 @@
 The full schema is in Swagger. This document describes access rules and response codes.
 Only the auth, search and booking endpoints are documented so far.
 
+## Pagination
+
+These list endpoints are paginated: `GET /api/hotels`, `GET /api/roomtypes`, `GET /api/rooms` (admin) and
+`GET /api/bookings/my`. Query parameters: `page` (from 1, default 1, at most 100000) and `pageSize`
+(1-100, default 50). The body stays a plain array; the number of items across all pages is in the
+`X-Total-Count` response header. A page past the end returns `200 []`. Invalid values return `400`.
+The order is stable (name, then id; bookings newest first, then id), so pages do not overlap.
+The search endpoint is not paginated; it returns at most 100 results.
+
 ## Auth
 
 | Method and route | Access | Success | Errors |

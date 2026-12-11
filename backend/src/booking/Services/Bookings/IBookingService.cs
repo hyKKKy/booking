@@ -8,7 +8,7 @@ namespace booking.Services.Bookings
     {
         Task<Result<BookingDto>> CreateAsync(Guid userId, CreateBookingDto dto, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<BookingDto>> GetForUserAsync(Guid userId, CancellationToken cancellationToken);
+        Task<PagedResult<BookingDto>> GetForUserAsync(Guid userId, PageQuery paging, CancellationToken cancellationToken);
 
         Task<Result<BookingDto>> GetByIdAsync(Guid id, Guid userId, bool isAdmin, CancellationToken cancellationToken);
 

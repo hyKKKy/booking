@@ -115,11 +115,12 @@ namespace booking.Services.Bookings
             return Result<BookingDto>.Success(ToDto(newBooking));
         }
 
-        public async Task<IReadOnlyList<BookingDto>> GetForUserAsync(Guid userId, CancellationToken cancellationToken)
+        public async Task<PagedResult<BookingDto>> GetForUserAsync(Guid userId, PageQuery paging, CancellationToken cancellationToken)
         {
             return await _context.Bookings
                 .Where(b => b.UserId == userId)
                 .OrderByDescending(b => b.CreatedAt)
+                .ThenBy(b => b.Id)
                 .Select(b => new BookingDto
                 {
                     Id = b.Id,
@@ -130,7 +131,7 @@ namespace booking.Services.Bookings
                     TotalPrice = b.TotalPrice,
                     CreatedAt = b.CreatedAt
                 })
-                .ToListAsync(cancellationToken);
+                .ToPagedAsync(paging, cancellationToken);
         }
 
         public async Task<Result<BookingDto>> GetByIdAsync(

@@ -1,4 +1,5 @@
-﻿using booking.Data;
+﻿using booking.Common;
+using booking.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using booking.Entities;
@@ -62,7 +63,8 @@ namespace booking.Controllers
 
         [HttpGet]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> GetRooms([FromQuery] Guid? hotelId, [FromQuery] Guid? roomTypeId)
+        public async Task<IActionResult> GetRooms(
+            [FromQuery] Guid? hotelId, [FromQuery] Guid? roomTypeId, [FromQuery] PageQuery paging, CancellationToken cancellationToken)
         {
             IQueryable<Room> query = _context.Rooms;
 
@@ -78,15 +80,16 @@ namespace booking.Controllers
 
             var rooms = await query
                 .OrderBy(r => r.Number)
+                .ThenBy(r => r.Id)
                 .Select(r => new RoomDto
                 {
                     Id = r.Id,
                     Number = r.Number,
                     RoomTypeId = r.RoomTypeId
                 })
-                .ToListAsync();
+                .ToPagedAsync(paging, cancellationToken);
 
-            return Ok(rooms);
+            return this.PagedOk(rooms);
         }
 
         [HttpGet("{id:guid}")]

@@ -1,4 +1,5 @@
-﻿using booking.Data;
+﻿using booking.Common;
+using booking.Data;
 using Microsoft.AspNetCore.Mvc;
 using booking.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -51,11 +52,13 @@ namespace booking.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetHotels()
+        public async Task<IActionResult> GetHotels([FromQuery] PageQuery paging, CancellationToken cancellationToken)
         {
-            var hotels = await _context.Hotels.ToListAsync();
-            var hotelDtos = hotels.Select(h => ToDto(h)).ToList();
-            return Ok(hotelDtos);
+            var page = await _context.Hotels
+                .OrderBy(h => h.Name)
+                .ThenBy(h => h.Id)
+                .ToPagedAsync(paging, cancellationToken);
+            return this.PagedOk(new PagedResult<HotelDto>(page.Items.Select(ToDto).ToList(), page.TotalCount));
         }
 
         [HttpGet("{id:guid}")]
