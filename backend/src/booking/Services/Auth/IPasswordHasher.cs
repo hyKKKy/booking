@@ -1,4 +1,4 @@
-﻿namespace booking.Services
+﻿namespace booking.Services.Auth
 {
     public interface IPasswordHasher
     {

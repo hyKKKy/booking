@@ -142,6 +142,11 @@ namespace booking.Controllers
             {
                 await _context.SaveChangesAsync();
             }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Bookings bump the room type version, so an edit can lose to one.
+                return Conflict("The room type was changed by another request. Please try again.");
+            }
             catch (DbUpdateException ex) when (IsUniqueViolation(ex))
             {
                 return Conflict($"A room type with the name '{dto.Name}' already exists for this hotel.");

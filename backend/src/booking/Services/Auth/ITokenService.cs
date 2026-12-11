@@ -1,6 +1,6 @@
 ﻿using booking.Entities;
 
-namespace booking.Services
+namespace booking.Services.Auth
 {
     public interface ITokenService
     {

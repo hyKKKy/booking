@@ -7,10 +7,8 @@
 - Authentication (JWT, BCrypt, roles)
 - Catalog: hotels, room types, rooms
 - Global normalization of input strings
-
-## In progress
-
-- Booking service: pricing, availability, creation, cancellation, confirmation (`feature/book-service`)
+- Booking core: pricing, availability, creation with retry on conflict, my bookings, cancellation, admin confirmation
+- Unit tests for the booking rules
 
 ## Migration to PostgreSQL
 
