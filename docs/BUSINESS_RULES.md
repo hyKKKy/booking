@@ -37,7 +37,7 @@ Rejected when either of these is true for bookings that have not ended yet:
 
 ## Concurrency
 
-- Creating a booking updates the room type row, which checks its `RowVersion`. Of two requests that
+- Creating a booking updates the room type row, which checks its `RowVersion` (the PostgreSQL `xmin` column). Of two requests that
   read the same version only one commits; the other recalculates, up to 3 attempts.
 - Moving a room out of a type uses the same check, so it cannot race with a new booking.
 - `Booking.RowVersion` makes concurrent status changes safe: a change based on an outdated status fails.

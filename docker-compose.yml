@@ -1,5 +1,5 @@
 # Local infrastructure for Booking Platform.
-# The backend still runs on SQL Server (LocalDB); the move to PostgreSQL is described in docs/ROADMAP.md.
+# The backend connects to this PostgreSQL instance; see README.md for the connection string.
 # Start the database: docker compose up -d db
 
 services:
@@ -21,7 +21,7 @@ services:
       retries: 10
 
   # api:
-  #   Will be added together with a Dockerfile in infrastructure/docker/ after the move to PostgreSQL.
+  #   Will be added together with a Dockerfile in infrastructure/docker/.
 
 volumes:
   db-data:

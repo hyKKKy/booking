@@ -14,7 +14,7 @@ A hotel booking system with dynamic pricing. Portfolio project built with C# / A
 ## Tech stack
 
 - ASP.NET Core Web API (.NET 9), EF Core
-- Database: SQL Server (LocalDB) for now; migration to PostgreSQL is planned — see [docs/ROADMAP.md](docs/ROADMAP.md)
+- Database: PostgreSQL 17 (Npgsql), started with Docker Compose — see [docs/DATABASE.md](docs/DATABASE.md)
 - JWT + BCrypt, OpenAPI + Swagger UI
 
 ## Repository structure
@@ -30,11 +30,19 @@ docker-compose.yml       local infrastructure
 ## Running the backend
 
 ```bash
+cp .env.example .env            # then set POSTGRES_PASSWORD
+docker compose up -d db
+
 cd backend/src/booking
 dotnet user-secrets set "Jwt:Key" "<long-random-key>"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=booking;Username=booking;Password=<POSTGRES_PASSWORD>"
 dotnet ef database update
 dotnet run
 ```
+
+Use the port from `POSTGRES_PORT` if you changed it. The connection string can also be set with the
+`ConnectionStrings__DefaultConnection` environment variable; both the API and `dotnet ef` read it.
+The API refuses to start without it.
 
 Swagger UI is available at the URL from `Properties/launchSettings.json`.
 
@@ -46,10 +54,7 @@ dotnet test backend/BookingPlatform.sln
 
 ## Local infrastructure
 
-```bash
-cp .env.example .env
-docker compose up -d db
-```
+`docker compose up -d db` (see above) starts PostgreSQL; data is kept in the `db-data` volume.
 
 ## Documentation
 

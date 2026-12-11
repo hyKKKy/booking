@@ -1,5 +1,49 @@
 # Database
 
-> Placeholder. Entities, relationships, indexes, concurrency, migrations. Includes the plan for moving from SQL Server to PostgreSQL.
+PostgreSQL 17 through Npgsql and EF Core. Locally it runs in Docker (`docker compose up -d db`).
+The connection string comes from user secrets or the `ConnectionStrings__DefaultConnection`
+environment variable; it is not stored in the repository.
 
-TODO
+## Tables
+
+| Table | Notes |
+|---|---|
+| `Users` | unique `Email`; `Role` stored as text |
+| `Hotels` | |
+| `RoomTypes` | unique `(HotelId, Name)`; `BasePrice` is `numeric(18,2)` |
+| `Rooms` | belong to a room type |
+| `PriceOverrides` | unique `(RoomTypeId, Date)`; `Date` is `date` |
+| `Bookings` | `CheckIn`/`CheckOut` are `date`, `CreatedAt` is `timestamptz`, `Status` is text, `TotalPrice` is `numeric(18,2)`; index on `(RoomTypeId, CheckIn, CheckOut)` |
+
+Deleting a hotel removes its room types, rooms and price overrides, unless a booking exists:
+bookings block the deletion of a user, room type or room (`Restrict`), so the delete fails with
+SQLSTATE `23503`.
+
+## Concurrency
+
+`RoomType.RowVersion` and `Booking.RowVersion` are mapped to the PostgreSQL `xmin` system column
+(`uint`, `IsRowVersion()`). Every update checks `WHERE xmin = <value read earlier>`; when no row
+matches, EF throws `DbUpdateConcurrencyException`. The migration lists `xmin`, but Npgsql emits no
+DDL for system columns, so no real column is created. See [business rules](BUSINESS_RULES.md) for how bookings use it.
+
+## Errors
+
+A unique index violation is SQLSTATE `23505` (`PostgresException.SqlState`).
+
+## Migrations
+
+```bash
+cd backend/src/booking
+dotnet ef migrations add <Name>
+dotnet ef database update
+```
+
+The earlier SQL Server migrations were deleted and replaced by one `InitialCreate`; there is no
+data migration, so an existing LocalDB database is not carried over.
+
+## Differences from SQL Server
+
+- Text comparison is case-sensitive: `A@x.com` and `a@x.com` are different users, and room type
+  names that differ only in case are different. Case-insensitive uniqueness is not implemented yet.
+- `DateTimeOffset` values are stored in UTC, and Npgsql refuses to write one with a non-zero offset.
+  Use `TimeProvider.GetUtcNow()` or `DateTimeOffset.UtcNow`.

@@ -12,6 +12,7 @@
         public ICollection<Room> Rooms { get; set; } = new List<Room>();
         public ICollection<PriceOverride> PriceOverrides { get; set; } = new List<PriceOverride>();
         public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
-        public byte[] RowVersion { get; set; } = [];
+        // Maps to the PostgreSQL xmin system column: it changes on every update of the row.
+        public uint RowVersion { get; set; }
     }
 }
