@@ -9,6 +9,7 @@
 - Global normalization of input strings
 - Booking core: pricing, availability, creation with retry on conflict, my bookings, cancellation, admin confirmation
 - Unit tests for the booking rules
+- API integration tests on PostgreSQL (Testcontainers): authorization matrix and parallel booking scenarios
 - Migration from SQL Server to PostgreSQL 17 (Npgsql, `xmin`, SQLSTATE `23505`, new initial migration)
 
 ## Next
