@@ -100,5 +100,15 @@ namespace booking.IntegrationTests
             Assert.Equal(PostgresErrorCodes.StringDataRightTruncation, tooLong);
             Assert.Null(atLimit);
         }
+
+        [Fact]
+        public async Task User_EmailInMixedCase_IsRejectedByTheDatabase()
+        {
+            var mixed = await SaveAsync(_ => new User { Name = "Guest", Email = "Guest@Example.test", PasswordHash = "x" });
+            var lower = await SaveAsync(_ => new User { Name = "Guest", Email = "guest@example.test", PasswordHash = "x" });
+
+            Assert.Equal(PostgresErrorCodes.CheckViolation, mixed);
+            Assert.Null(lower);
+        }
     }
 }

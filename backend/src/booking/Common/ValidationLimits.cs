@@ -23,6 +23,20 @@ namespace booking.Common
         public const int DescriptionMax = 200;
     }
 
+    public static class UserLimits
+    {
+        public const int NameMin = 2;
+        public const int NameMax = 100;
+        public const int EmailMax = 254;
+        public const int PasswordMin = 8;
+
+        // bcrypt only reads the first 72 bytes, so a longer password would silently lose its tail.
+        public const int PasswordMaxBytes = 72;
+
+        // Login accepts any length up to this: it only has to stop absurd request sizes.
+        public const int LoginPasswordMaxChars = 128;
+    }
+
     public static class RoomLimits
     {
         public const int NumberMax = 6;

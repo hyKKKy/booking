@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using booking.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using booking.DTOs.RoomTypes;
 
 namespace booking.Controllers
@@ -31,11 +30,6 @@ namespace booking.Controllers
                 Description = roomType.Description,
                 HotelId = roomType.HotelId
             };
-        }
-
-        private static bool IsUniqueViolation(DbUpdateException ex)
-        {
-            return ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
         }
 
         [HttpGet]
@@ -107,7 +101,7 @@ namespace booking.Controllers
             {
                 await _context.SaveChangesAsync();
             }
-            catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+            catch (DbUpdateException ex) when (ex.IsUniqueViolation())
             {
                 return Conflict($"A room type with the name '{dto.Name}' already exists for this hotel.");
             }
@@ -144,7 +138,7 @@ namespace booking.Controllers
                 // Bookings bump the room type version, so an edit can lose to one.
                 return Conflict("The room type was changed by another request. Please try again.");
             }
-            catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+            catch (DbUpdateException ex) when (ex.IsUniqueViolation())
             {
                 return Conflict($"A room type with the name '{dto.Name}' already exists for this hotel.");
             }

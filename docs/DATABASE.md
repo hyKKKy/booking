@@ -24,7 +24,7 @@ SQLSTATE `23503`.
 Hotel `Name` 100, `Address` 200, `City` 100, `Description` 500; room type `Name` 50, `Description` 200;
 room `Number` 6. These are `varchar(n)` columns with the same limits as the API validation
 (`Common/ValidationLimits.cs`), so the database refuses longer text even if it does not come through
-the API (SQLSTATE `22001`). User columns have no limits yet.
+the API (SQLSTATE `22001`). User `Name` 100 and `Email` 254.
 
 ## Concurrency
 
@@ -50,7 +50,7 @@ data migration, so an existing LocalDB database is not carried over.
 
 ## Differences from SQL Server
 
-- Text comparison is case-sensitive: `A@x.com` and `a@x.com` are different users, and room type
-  names that differ only in case are different. Case-insensitive uniqueness is not implemented yet.
+- Text comparison is case-sensitive. User emails are lower-cased by the API before they are stored
+  and compared, and a CHECK constraint (`"Email" = lower("Email")`) makes the database refuse anything else. Room type names that differ only in case are still different.
 - `DateTimeOffset` values are stored in UTC, and Npgsql refuses to write one with a non-zero offset.
   Use `TimeProvider.GetUtcNow()` or `DateTimeOffset.UtcNow`.

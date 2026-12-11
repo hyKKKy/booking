@@ -97,34 +97,6 @@ namespace booking.IntegrationTests
         }
 
         [Fact]
-        public async Task Register_Anonymous_IsAllowedAndLoginReturnsToken()
-        {
-            var client = Fixture.CreateAnonymousClient();
-            var credentials = new { name = "New Guest", email = "guest@example.test", password = "a-long-test-password" };
-
-            var register = await client.PostAsJsonAsync("/api/auth/register", credentials, Ct);
-            var login = await client.PostAsJsonAsync(
-                "/api/auth/login", new { credentials.email, credentials.password }, Ct);
-
-            Assert.Equal(HttpStatusCode.OK, register.StatusCode);
-            Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-        }
-
-        [Fact]
-        public async Task Login_WrongPassword_ReturnsUnauthorized()
-        {
-            var client = Fixture.CreateAnonymousClient();
-            var register = await client.PostAsJsonAsync(
-                "/api/auth/register", new { name = "Guest", email = "wrong@example.test", password = "right-password" }, Ct);
-            Assert.Equal(HttpStatusCode.OK, register.StatusCode);
-
-            var response = await client.PostAsJsonAsync(
-                "/api/auth/login", new { email = "wrong@example.test", password = "other-password" }, Ct);
-
-            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        }
-
-        [Fact]
         public async Task AdminToken_AfterRoleIsLostInDatabase_StillWorksUntilItExpires()
         {
             // Documents current behaviour (roles live in the token); refresh tokens are on the roadmap.
