@@ -1,0 +1,19 @@
+using System.Text.Json.Serialization;
+using booking.Entities.Enums;
+
+namespace booking.DTOs.Bookings
+{
+    public class BookingDto
+    {
+        public Guid Id { get; set; }
+        public Guid RoomTypeId { get; set; }
+        public DateOnly CheckIn { get; set; }
+        public DateOnly CheckOut { get; set; }
+
+        [JsonConverter(typeof(JsonStringEnumConverter<Status>))]
+        public Status Status { get; set; }
+
+        public decimal TotalPrice { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
+    }
+}

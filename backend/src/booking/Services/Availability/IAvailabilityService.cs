@@ -1,9 +1,13 @@
-﻿using booking.Common;
+using booking.Common;
 
 namespace booking.Services.Availability
 {
     public interface IAvailabilityService
     {
-        Task<Result<int>> GetAvailableCountAsync(Guid roomTypeId, DateOnly checkIn, DateOnly checkOut);
+        Task<Result<int>> GetAvailableCountAsync(
+            Guid roomTypeId,
+            DateOnly checkIn,
+            DateOnly checkOut,
+            CancellationToken cancellationToken);
     }
 }

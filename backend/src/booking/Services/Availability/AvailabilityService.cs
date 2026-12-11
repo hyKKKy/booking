@@ -1,19 +1,13 @@
-﻿using booking.Common;
+using booking.Common;
 using booking.Data;
-using booking.Entities.Enums;
+using booking.Domain;
+using booking.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace booking.Services.Availability
 {
     public class AvailabilityService : IAvailabilityService
     {
-        private static readonly Status[] ActiveStatuses =
-        {
-            Status.Pending,
-            Status.Confirmed,
-            Status.CheckedIn
-        };
-
         private readonly AppDbContext _context;
 
         public AvailabilityService(AppDbContext context)
@@ -21,7 +15,11 @@ namespace booking.Services.Availability
             _context = context;
         }
 
-        public async Task<Result<int>> GetAvailableCountAsync(Guid roomTypeId, DateOnly checkIn, DateOnly checkOut)
+        public async Task<Result<int>> GetAvailableCountAsync(
+            Guid roomTypeId,
+            DateOnly checkIn,
+            DateOnly checkOut,
+            CancellationToken cancellationToken)
         {
             if (checkOut <= checkIn)
             {
@@ -31,31 +29,21 @@ namespace booking.Services.Availability
             int? roomCount = await _context.RoomTypes
                 .Where(rt => rt.Id == roomTypeId)
                 .Select(rt => (int?)rt.Rooms.Count)
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
             if (roomCount == null)
             {
                 return Result<int>.Failure(ErrorType.NotFound, $"RoomType with ID {roomTypeId} not found.");
             }
 
-            var bookings = await _context.Bookings
+            var stays = await _context.Bookings
                 .Where(b => b.RoomTypeId == roomTypeId
-                    && ActiveStatuses.Contains(b.Status)
+                    && Booking.ActiveStatuses.Contains(b.Status)
                     && b.CheckIn < checkOut && b.CheckOut > checkIn)
-                .Select(b => new { b.CheckIn, b.CheckOut })
-                .ToListAsync();
+                .Select(b => new Stay(b.CheckIn, b.CheckOut))
+                .ToListAsync(cancellationToken);
 
-            int maxOccupied = 0;
-            for (var night = checkIn; night < checkOut; night = night.AddDays(1))
-            {
-                int occupied = bookings.Count(b => b.CheckIn <= night && b.CheckOut > night);
-                if (occupied > maxOccupied)
-                {
-                    maxOccupied = occupied;
-                }
-            }
-
-            int available = roomCount.Value - maxOccupied;
-            return Result<int>.Success(Math.Max(available, 0));
+            return Result<int>.Success(
+                AvailabilityCalculator.AvailableRooms(roomCount.Value, stays, checkIn, checkOut));
         }
     }
 }

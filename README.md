@@ -9,6 +9,7 @@ A hotel booking system with dynamic pricing. Portfolio project built with C# / A
 - Bookings reference a room **type**; a specific room is assigned at check-in
 - Availability is calculated per night; the price is the sum of nightly prices (a date-specific price override or the base price)
 - Overbooking protection with optimistic concurrency
+- Guests create, list and cancel their bookings; an admin confirms them
 
 ## Tech stack
 
@@ -36,6 +37,12 @@ dotnet run
 ```
 
 Swagger UI is available at the URL from `Properties/launchSettings.json`.
+
+## Tests
+
+```bash
+dotnet test backend/BookingPlatform.sln
+```
 
 ## Local infrastructure
 
