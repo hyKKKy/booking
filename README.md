@@ -13,7 +13,7 @@ A hotel booking system with dynamic pricing. Portfolio project built with C# / A
 
 ## Tech stack
 
-- ASP.NET Core Web API (.NET 9), EF Core
+- ASP.NET Core Web API (.NET 10), EF Core
 - Database: PostgreSQL 17 (Npgsql), started with Docker Compose — see [docs/DATABASE.md](docs/DATABASE.md)
 - JWT + BCrypt, OpenAPI + Swagger UI
 

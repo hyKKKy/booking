@@ -85,6 +85,10 @@ namespace booking.IntegrationTests.Infrastructure
 
         public HttpClient CreateAnonymousClient() => _factory!.CreateClient();
 
+        // The OpenAPI document and Swagger UI exist only in the Development environment.
+        public HttpClient CreateDevelopmentClient() =>
+            _factory!.WithWebHostBuilder(builder => builder.UseEnvironment("Development")).CreateClient();
+
         // A client signed in as the given user, with a token from the application's own token service.
         public HttpClient CreateClientFor(User user)
         {
