@@ -1,0 +1,20 @@
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: nuget
+    directory: /backend
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    ignore:
+      # Major upgrades are done by hand together with the target framework.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
