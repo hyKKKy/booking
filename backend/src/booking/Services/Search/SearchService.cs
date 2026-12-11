@@ -11,7 +11,6 @@ namespace booking.Services.Search
     {
         // Until lists are paginated, the cheapest results are returned and the rest is cut off.
         public const int MaxResults = 100;
-        private const int MinCityLength = 2;
 
         private readonly AppDbContext _context;
         private readonly TimeProvider _timeProvider;
@@ -34,10 +33,10 @@ namespace booking.Services.Search
 
             // Query-string values are not trimmed by the JSON converter, so this is done here.
             var city = query.City.Trim();
-            if (city.Length < MinCityLength)
+            if (city.Length < HotelLimits.CityMin)
             {
                 return Result<IReadOnlyList<RoomTypeSearchResultDto>>.Failure(
-                    ErrorType.Validation, $"City must be at least {MinCityLength} characters.");
+                    ErrorType.Validation, $"City must be at least {HotelLimits.CityMin} characters.");
             }
 
             // Invariant on this side, so the match does not depend on the server's culture.

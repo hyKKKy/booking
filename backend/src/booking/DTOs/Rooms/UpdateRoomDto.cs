@@ -1,12 +1,14 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
+using booking.Common;
 
 namespace booking.DTOs.Rooms
 {
     public class UpdateRoomDto
     {
         [Required(ErrorMessage = "Number is required.")]
-        [StringLength(6, ErrorMessage = "Number cannot exceed 6 characters.")]
+        [StringLength(RoomLimits.NumberMax, ErrorMessage = "Number cannot exceed {1} characters.")]
         public required string Number { get; set; }
+
         public required Guid RoomTypeId { get; set; }
     }
 }
