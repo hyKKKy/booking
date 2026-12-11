@@ -1,5 +1,5 @@
-# Спецификация API
+# API Specification
 
-> Заготовка. Эндпоинты, роли доступа, коды ответов, форматы запросов и ответов. Полная схема — в Swagger.
+> Placeholder. Endpoints, access roles, response codes, request and response formats. The full schema is in Swagger.
 
 TODO

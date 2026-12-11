@@ -1,3 +1,3 @@
 # Database
 
-> Заготовка. Здесь будут скрипты инициализации БД и тестовые данные (seed).
+> Placeholder. Database initialization scripts and seed data will live here.

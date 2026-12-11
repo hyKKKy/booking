@@ -1,5 +1,5 @@
-# Архитектура
+# Architecture
 
-> Заготовка. Слои, структура папок, сервисы, потоки данных, принятые архитектурные решения и их обоснование.
+> Placeholder. Layers, folder structure, services, data flows, architectural decisions and their rationale.
 
 TODO

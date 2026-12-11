@@ -1,25 +1,25 @@
 # Roadmap
 
-> Заготовка. Дополняй по мере работы.
+> Placeholder. Updated as work progresses.
 
-## Готово
+## Done
 
-- Аутентификация (JWT, BCrypt, роли)
-- Каталог: отели, типы номеров, комнаты
-- Глобальная нормализация входных строк
+- Authentication (JWT, BCrypt, roles)
+- Catalog: hotels, room types, rooms
+- Global normalization of input strings
 
-## В работе
+## In progress
 
-- Сервис бронирования: цена, доступность, создание, отмена, подтверждение (`feature/book-service`)
+- Booking service: pricing, availability, creation, cancellation, confirmation (`feature/book-service`)
 
-## Переход на PostgreSQL
+## Migration to PostgreSQL
 
-1. Заменить пакет `Microsoft.EntityFrameworkCore.SqlServer` на `Npgsql.EntityFrameworkCore.PostgreSQL`, `UseSqlServer` → `UseNpgsql`.
-2. Токен конкурентности: `rowversion` (SQL Server) → системная колонка `xmin` (PostgreSQL) для `RoomType` и `Booking`.
-3. Нарушение уникального индекса: номера ошибок 2601/2627 → SQLSTATE `23505` (`PostgresException.SqlState`).
-4. Удалить миграции SQL Server и создать новую начальную миграцию.
-5. Строка подключения из переменных окружения, база — `docker compose up -d db`.
+1. Replace the `Microsoft.EntityFrameworkCore.SqlServer` package with `Npgsql.EntityFrameworkCore.PostgreSQL`; `UseSqlServer` → `UseNpgsql`.
+2. Concurrency token: `rowversion` (SQL Server) → the `xmin` system column (PostgreSQL) for `RoomType` and `Booking`.
+3. Unique index violations: error numbers 2601/2627 → SQLSTATE `23505` (`PostgresException.SqlState`).
+4. Delete the SQL Server migrations and create a new initial migration.
+5. Read the connection string from environment variables; start the database with `docker compose up -d db`.
 
-## Дальше
+## Next
 
 TODO

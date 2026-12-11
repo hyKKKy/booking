@@ -1,5 +1,5 @@
-# Бизнес-правила
+# Business Rules
 
-> Заготовка. Доступность по ночам, расчёт цены, статусы брони и переходы между ними, правила отмены.
+> Placeholder. Per-night availability, price calculation, booking statuses and transitions between them, cancellation rules.
 
 TODO

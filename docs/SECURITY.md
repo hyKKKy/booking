@@ -1,5 +1,5 @@
-# Безопасность
+# Security
 
-> Заготовка. Аутентификация, роли, проверка владельца ресурса, хранение секретов, что не отдаётся клиенту.
+> Placeholder. Authentication, roles, resource ownership checks, secrets storage, what is never returned to the client.
 
 TODO

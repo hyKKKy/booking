@@ -1,3 +1,3 @@
 # Frontend
 
-> Заготовка. Здесь будет клиентское приложение Booking Platform. Стек ещё не выбран.
+> Placeholder. The Booking Platform client application will live here. The stack has not been chosen yet.
