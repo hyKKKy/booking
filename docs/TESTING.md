@@ -1,5 +1,5 @@
-# Тестирование
+# Testing
 
-> Заготовка. Стратегия тестов, какие сервисы покрывать юнит-тестами, интеграционные тесты API.
+> Placeholder. Testing strategy, which services are covered by unit tests, API integration tests.
 
 TODO

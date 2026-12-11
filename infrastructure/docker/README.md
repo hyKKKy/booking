@@ -1,3 +1,3 @@
 # Docker
 
-> Заготовка. Здесь будут Dockerfile для бэкенда и фронтенда.
+> Placeholder. Dockerfiles for the backend and the frontend will live here.

@@ -1,5 +1,5 @@
 # Product Requirements
 
-> Заготовка. Цели продукта, роли (гость, админ), пользовательские сценарии, что входит и не входит в MVP.
+> Placeholder. Product goals, roles (guest, admin), user scenarios, what is in and out of MVP scope.
 
 TODO

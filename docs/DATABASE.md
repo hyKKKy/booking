@@ -1,5 +1,5 @@
-# База данных
+# Database
 
-> Заготовка. Сущности, связи, индексы, конкурентность, миграции. Отметь план перехода с SQL Server на PostgreSQL.
+> Placeholder. Entities, relationships, indexes, concurrency, migrations. Includes the plan for moving from SQL Server to PostgreSQL.
 
 TODO
