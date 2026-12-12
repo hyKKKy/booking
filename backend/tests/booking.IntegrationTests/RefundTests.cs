@@ -2,6 +2,7 @@ using System.Net;
 using booking.Entities;
 using booking.Entities.Enums;
 using booking.IntegrationTests.Infrastructure;
+using booking.Services.Bookings;
 using booking.Services.Payments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +44,12 @@ namespace booking.IntegrationTests
         {
             using var scope = Fixture.Services.CreateScope();
             return await scope.ServiceProvider.GetRequiredService<IPaymentService>().SendDueRefundsAsync(Ct);
+        }
+
+        private async Task<int> ExpireHoldsAsync()
+        {
+            using var scope = Fixture.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<IBookingService>().ExpireHoldsAsync(Ct);
         }
 
         private Task<PaymentStatus> PaymentStatusAsync(Booking booking) =>
@@ -91,6 +98,90 @@ namespace booking.IntegrationTests
         }
 
         [Fact]
+        public async Task PaymentAfterTheHoldExpired_IsRefunded()
+        {
+            var (_, booking, paid) = await StartedPaymentAsync();
+            Fixture.Time.Advance(TimeSpan.FromDays(2));
+            await ExpireHoldsAsync();
+
+            await DeliverAsync(paid);
+
+            Assert.Equal(Status.Expired, (await LoadBookingAsync(booking.Id)).Status);
+            Assert.Equal(PaymentStatus.RefundPending, await PaymentStatusAsync(booking));
+        }
+
+        [Fact]
+        public async Task PaymentAndExpiryAtTheSameMoment_EndPaidOrRefunded()
+        {
+            for (var round = 0; round < 10; round++)
+            {
+                await Fixture.ResetAsync();
+                var (_, booking, paid) = await StartedPaymentAsync();
+                Fixture.Time.Advance(TimeSpan.FromDays(2));
+
+                await RunInParallelAsync<int>(
+                [
+                    ExpireHoldsAsync,
+                    async () => (int)await DeliverAsync(paid)
+                ]);
+
+                var status = (await LoadBookingAsync(booking.Id)).Status;
+                var expected = status == Status.Confirmed ? PaymentStatus.Succeeded : PaymentStatus.RefundPending;
+                Assert.Contains(status, new[] { Status.Confirmed, Status.Expired });
+                Assert.Equal(expected, await PaymentStatusAsync(booking));
+            }
+        }
+
+        [Fact]
+        public async Task PaymentOfABookingAnAdminConfirmed_IsRefunded()
+        {
+            var (_, booking, paid) = await StartedPaymentAsync();
+            var admin = Fixture.CreateClientFor(await Data.AddAdminAsync());
+            await admin.PostAsync($"/api/bookings/{booking.Id}/confirm", null, Ct);
+
+            await DeliverAsync(paid);
+
+            Assert.Equal(Status.Confirmed, (await LoadBookingAsync(booking.Id)).Status);
+            Assert.Equal(PaymentStatus.RefundPending, await PaymentStatusAsync(booking));
+        }
+
+        [Fact]
+        public async Task RefundTheProviderRefuses_StaysDueAndIsSentLater()
+        {
+            var (guest, booking, paid) = await StartedPaymentAsync();
+            await DeliverAsync(paid);
+            await CancelAsync(guest, booking);
+
+            int whileRefused;
+            using (var scope = Fixture.Services.CreateScope())
+            {
+                var broken = ActivatorUtilities.CreateInstance<PaymentService>(
+                    scope.ServiceProvider, new RefusingGateway());
+                whileRefused = await broken.SendDueRefundsAsync(Ct);
+            }
+
+            Assert.Equal(0, whileRefused);
+            Assert.Equal(PaymentStatus.RefundPending, await PaymentStatusAsync(booking));
+            Assert.Equal(1, await SendRefundsAsync());
+        }
+
+        private sealed class RefusingGateway : IPaymentGateway
+        {
+            public string Name => FakePaymentGateway.ProviderName;
+
+            public Task<ProviderIntent> CreateIntentAsync(
+                decimal amount, string currency, string idempotencyKey, CancellationToken cancellationToken) =>
+                throw new NotSupportedException();
+
+            public Task RefundAsync(
+                string paymentId, decimal amount, string currency, string idempotencyKey,
+                CancellationToken cancellationToken) =>
+                throw new HttpRequestException("The provider is down.");
+
+            public ProviderEvent? ParseWebhook(byte[] body, string? signature) => null;
+        }
+
+        [Fact]
         public async Task PaymentAndCancellationAtTheSameMoment_NeverKeepTheMoneyOfACancelledBooking()
         {
             for (var round = 0; round < 10; round++)
@@ -103,12 +194,8 @@ namespace booking.IntegrationTests
                     async () => (await CancelAsync(guest, booking)).StatusCode,
                     () => DeliverAsync(paid)
                 ]);
-                // The provider repeats a delivery that was not accepted; the guest may press cancel again.
-                if (results[1] != HttpStatusCode.OK)
-                {
-                    Assert.Equal(HttpStatusCode.OK, await DeliverAsync(paid));
-                }
-
+                // One delivery is enough; only the guest may have to press cancel again.
+                Assert.Equal(HttpStatusCode.OK, results[1]);
                 if (results[0] != HttpStatusCode.NoContent)
                 {
                     Assert.Equal(HttpStatusCode.NoContent, (await CancelAsync(guest, booking)).StatusCode);

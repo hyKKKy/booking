@@ -372,9 +372,9 @@ namespace booking.Services.Bookings
                     || _context.HotelMembers.Any(m => m.HotelId == b.RoomType.HotelId && m.UserId == actor.UserId)),
                 cancellationToken);
 
-        // Saves the new status and moves the counters in one transaction. The booking is saved first:
+        // Saves the new status and what follows from it (counters, refunds) in one transaction. The booking is saved first:
         // its row version decides which of two competing changes may touch the counters.
-        private async Task<Result> SaveStatusChangeAsync(Func<Task> updateInventory, CancellationToken cancellationToken)
+        private async Task<Result> SaveStatusChangeAsync(Func<Task> alongWithIt, CancellationToken cancellationToken)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
             try
@@ -387,7 +387,7 @@ namespace booking.Services.Bookings
                 return ChangedByAnotherRequest();
             }
 
-            await updateInventory();
+            await alongWithIt();
             await transaction.CommitAsync(cancellationToken);
             return Result.Success();
         }

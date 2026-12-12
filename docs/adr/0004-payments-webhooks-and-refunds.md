@@ -24,5 +24,7 @@ in any order, and can be forged by anyone who finds the address.
 - The hold shrinks from 24 hours to 15 minutes. Confirming by hand is left to admins.
 
 ## Consequences
+- A reported amount that differs from ours is kept as `NeedsReview`; there is no tool to settle it yet.
+- A refund the provider keeps refusing is retried indefinitely and only visible in the log.
 - There is no ledger, commission or payout yet; `Payments.Status` is the only record of where the money is.
 - A real provider needs its own adapter and signature check, and probably reconciliation against its reports.

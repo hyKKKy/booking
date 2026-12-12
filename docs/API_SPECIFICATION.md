@@ -145,7 +145,7 @@ a race with another edit of the same room type.
 |---|---|---|---|
 | `POST /api/bookings/{id}/payment` | guest | `200` payment (the same one when repeated) | `401`, `404`, `409` not pending |
 | `GET /api/bookings/{id}/payment` | guest, hotel member or admin | `200` | `401`, `404` |
-| `POST /api/payments/webhooks/{provider}` | the provider, by signature | `200`, also for repeats | `401` bad or old signature, `404` unknown provider or payment, `400` amount differs, `409` deliver again |
+| `POST /api/payments/webhooks/{provider}` | the provider, by signature | `200`, also for repeats | `401` bad or old signature, `404` unknown provider or payment |
 | `POST /api/dev/bookings/{id}/pay` | guest, Development only | `204` | `401`, `404`, `409` |
 
 ```json

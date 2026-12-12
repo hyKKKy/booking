@@ -87,20 +87,30 @@ namespace booking.IntegrationTests
         }
 
         [Fact]
-        public async Task WrongAmountOrUnknownPayment_IsNotRecorded_SoTheProviderCanRetry()
+        public async Task UnknownPayment_IsNotRecorded_SoTheProviderCanRetry()
         {
             var (booking, paid) = await StartedPaymentAsync();
 
-            var wrongAmount = await SendAsync(paid with { Amount = 1m });
-            var wrongCurrency = await SendAsync(paid with { Currency = "USD" });
             var unknown = await SendAsync(paid with { PaymentId = "fake_nothing" });
             var right = await SendAsync(paid);
 
-            Assert.Equal(HttpStatusCode.BadRequest, wrongAmount.StatusCode);
-            Assert.Equal(HttpStatusCode.BadRequest, wrongCurrency.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
             Assert.Equal(HttpStatusCode.OK, right.StatusCode);
             Assert.Equal(Status.Confirmed, (await LoadBookingAsync(booking.Id)).Status);
+        }
+
+        [Theory]
+        [InlineData(1, "UAH")]
+        [InlineData(100, "USD")]
+        public async Task WrongAmount_IsKeptForReviewAndConfirmsNothing(int amount, string currency)
+        {
+            var (booking, paid) = await StartedPaymentAsync();
+
+            var response = await SendAsync(paid with { Amount = amount, Currency = currency });
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(Status.Pending, (await LoadBookingAsync(booking.Id)).Status);
+            Assert.Equal(PaymentStatus.NeedsReview, await PaymentStatusAsync(booking.Id));
         }
 
         [Fact]

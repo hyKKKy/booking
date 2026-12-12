@@ -12,6 +12,7 @@ namespace booking.Services.Payments
     public class PaymentService : IPaymentService
     {
         private const int RefundBatchSize = 50;
+        private const int HandleAttempts = 3;
 
         private readonly AppDbContext _context;
         private readonly IPaymentGateway _gateway;
@@ -109,6 +110,25 @@ namespace booking.Services.Payments
 
         public async Task<Result> HandleAsync(ProviderEvent providerEvent, CancellationToken cancellationToken)
         {
+            // A cancellation or expiry saved at the same moment makes the first attempt stale. Deciding
+            // again here does not depend on the provider delivering the event once more.
+            for (int attempt = 1; attempt < HandleAttempts; attempt++)
+            {
+                try
+                {
+                    return await ApplyAsync(providerEvent, cancellationToken);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    _context.ChangeTracker.Clear();
+                }
+            }
+
+            return await ApplyAsync(providerEvent, cancellationToken);
+        }
+
+        private async Task<Result> ApplyAsync(ProviderEvent providerEvent, CancellationToken cancellationToken)
+        {
             // The record of the event and everything it causes are committed together: either both
             // happen, or the provider delivers again and finds neither.
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
@@ -146,25 +166,21 @@ namespace booking.Services.Payments
                 _logger.LogError(
                     "Provider reports {Amount} {Currency} for payment {PaymentId}, which differs from ours.",
                     providerEvent.Amount, providerEvent.Currency, payment.Id);
-                return Result.Failure(ErrorType.Validation, "The amount does not match the payment.");
+                // Money may have been taken, so this is kept rather than refused.
+                if (payment.Status == PaymentStatus.RequiresAction)
+                {
+                    payment.Status = PaymentStatus.NeedsReview;
+                    await _context.SaveChangesAsync(cancellationToken);
+                }
             }
-
-            if (payment.Status == PaymentStatus.RequiresAction)
+            else if (payment.Status == PaymentStatus.RequiresAction)
             {
                 var booking = payment.Booking;
                 bool confirmed = booking.ConfirmPaid().IsSuccess;
                 // A booking that was cancelled, expired or confirmed by hand has nothing left to pay for.
                 payment.Status = confirmed ? PaymentStatus.Succeeded : PaymentStatus.RefundPending;
-                try
-                {
-                    // Booking first, then counters: the same order as every other status change.
-                    await _context.SaveChangesAsync(cancellationToken);
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    // For example the hold expired at this very moment. The next delivery sees that.
-                    return Result.Failure(ErrorType.Conflict, "The booking changed. Deliver the event again.");
-                }
+                // Booking first, then counters: the same order as every other status change.
+                await _context.SaveChangesAsync(cancellationToken);
 
                 if (confirmed)
                 {
@@ -182,7 +198,11 @@ namespace booking.Services.Payments
             var due = await _context.Payments
                 .AsNoTracking()
                 .Where(p => p.Status == PaymentStatus.RefundPending)
-                .OrderBy(p => p.CreatedAt)
+                // Never tried first, then the longest waiting: refunds that keep failing cannot
+                // push the others out of the batch.
+                .OrderBy(p => p.RefundAttemptedAt != null)
+                .ThenBy(p => p.RefundAttemptedAt)
+                .ThenBy(p => p.CreatedAt)
                 .Take(RefundBatchSize)
                 .ToListAsync(cancellationToken);
 
@@ -191,6 +211,11 @@ namespace booking.Services.Payments
             {
                 try
                 {
+                    await _context.Payments
+                        .Where(p => p.Id == payment.Id)
+                        .ExecuteUpdateAsync(
+                            set => set.SetProperty(p => p.RefundAttemptedAt, _timeProvider.GetUtcNow()),
+                            cancellationToken);
                     // The key is the same on every attempt, so a repeat after a crash pays nothing twice.
                     await _gateway.RefundAsync(
                         payment.ProviderPaymentId, payment.Amount, payment.Currency,

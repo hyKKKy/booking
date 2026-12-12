@@ -16,6 +16,7 @@ namespace booking.Entities
         public required string Currency { get; set; }
         public PaymentStatus Status { get; set; } = PaymentStatus.RequiresAction;
         public DateTimeOffset CreatedAt { get; set; }
+        public DateTimeOffset? RefundAttemptedAt { get; set; }
         public uint RowVersion { get; set; }
     }
 }

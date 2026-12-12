@@ -44,7 +44,8 @@
 - Only the guest starts a payment, for a `Pending` booking. The amount is the booking's total. A booking has one
   payment; a declined card is retried on it until the hold expires.
 - A signed event of the provider confirms the booking. It counts while the booking is still `Pending`.
-- Payment statuses: `RequiresAction`, `Succeeded`, `RefundPending`, `Refunded`.
+- Payment statuses: `RequiresAction`, `Succeeded`, `NeedsReview`, `RefundPending`, `Refunded`. `NeedsReview` means
+  the provider reported another amount: the booking is not confirmed and a person has to settle it.
 - The full amount is refunded when a paid booking is cancelled (by anyone), and when a payment arrives for a
   booking that is cancelled, expired or already confirmed by an admin. There are no cancellation fees yet.
 - Refunds are sent within half a minute and repeated until the provider accepts them.
