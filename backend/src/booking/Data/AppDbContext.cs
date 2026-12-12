@@ -21,6 +21,7 @@ namespace booking.Data
         public DbSet<InventoryDay> InventoryDays => Set<InventoryDay>();
         public DbSet<HotelMember> HotelMembers => Set<HotelMember>();
         public DbSet<Payment> Payments => Set<Payment>();
+        public DbSet<WebhookEvent> WebhookEvents => Set<WebhookEvent>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -48,6 +49,12 @@ namespace booking.Data
                 payment.HasIndex(p => new { p.Provider, p.ProviderPaymentId }).IsUnique();
                 // One payment per booking: a second one could charge the guest twice.
                 payment.HasIndex(p => p.BookingId).IsUnique();
+            });
+            modelBuilder.Entity<WebhookEvent>(webhook =>
+            {
+                webhook.HasKey(w => new { w.Provider, w.EventId });
+                webhook.Property(w => w.Provider).HasMaxLength(20);
+                webhook.Property(w => w.EventId).HasMaxLength(100);
             });
             modelBuilder.Entity<HotelMember>(member =>
             {

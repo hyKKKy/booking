@@ -179,6 +179,12 @@ namespace booking.Services.Bookings
                 return Result.Failure(ErrorType.NotFound, BookingNotFound(id));
             }
 
+            // Payment confirms bookings. By hand only an admin may, for money received another way.
+            if (!actor.IsAdmin)
+            {
+                return Result.Failure(ErrorType.Forbidden, "A booking is confirmed by its payment.");
+            }
+
             var confirmed = found.Confirm(_timeProvider.GetUtcNow());
             if (!confirmed.IsSuccess)
             {

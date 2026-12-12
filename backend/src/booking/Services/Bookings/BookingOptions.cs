@@ -7,10 +7,9 @@ namespace booking.Services.Bookings
     {
         public const string SectionName = "Bookings";
 
-        // How long a pending booking keeps its room. A day, because an admin confirms by hand;
-        // online payment would shorten this to minutes.
+        // How long a pending booking keeps its room while the guest pays.
         [Range(1, 43_200)]
-        public int HoldMinutes { get; set; } = 24 * 60;
+        public int HoldMinutes { get; set; } = 15;
 
         public bool ExpireHoldsInBackground { get; set; } = true;
 

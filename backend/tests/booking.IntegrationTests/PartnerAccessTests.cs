@@ -69,7 +69,9 @@ namespace booking.IntegrationTests
 
             var list = await client.GetFromJsonAsync<List<HotelBookingDto>>($"/api/hotels/{room.HotelId}/bookings", Ct);
             var read = await client.GetAsync(path, Ct);
-            var confirm = await client.PostAsync($"{path}/confirm", null, Ct);
+            // Payment (or an admin) confirms; the hotel cannot declare a booking paid.
+            var byMember = await client.PostAsync($"{path}/confirm", null, Ct);
+            var confirm = await Fixture.CreateClientFor(await Data.AddAdminAsync()).PostAsync($"{path}/confirm", null, Ct);
             var checkIn = await client.PostAsJsonAsync($"{path}/check-in", new { roomId = room.RoomIds[0] }, Ct);
             var checkOut = await client.PostAsync($"{path}/check-out", null, Ct);
             var finished = await client.GetFromJsonAsync<List<HotelBookingDto>>(
@@ -78,6 +80,7 @@ namespace booking.IntegrationTests
             var listed = Assert.Single(list!);
             Assert.Equal((guest.Name, guest.Email), (listed.GuestName, listed.GuestEmail));
             Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, byMember.StatusCode);
             Assert.Equal(
                 [HttpStatusCode.NoContent, HttpStatusCode.NoContent, HttpStatusCode.NoContent],
                 [confirm.StatusCode, checkIn.StatusCode, checkOut.StatusCode]);

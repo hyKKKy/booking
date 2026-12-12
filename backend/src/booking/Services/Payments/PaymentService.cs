@@ -3,6 +3,7 @@ using booking.Data;
 using booking.DTOs.Payments;
 using booking.Entities;
 using booking.Entities.Enums;
+using booking.Services.Inventory;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -14,17 +15,23 @@ namespace booking.Services.Payments
         private readonly IPaymentGateway _gateway;
         private readonly TimeProvider _timeProvider;
         private readonly PaymentOptions _options;
+        private readonly IInventoryService _inventory;
+        private readonly ILogger<PaymentService> _logger;
 
         public PaymentService(
             AppDbContext context,
             IPaymentGateway gateway,
             TimeProvider timeProvider,
-            IOptions<PaymentOptions> options)
+            IOptions<PaymentOptions> options,
+            IInventoryService inventory,
+            ILogger<PaymentService> logger)
         {
             _context = context;
             _gateway = gateway;
             _timeProvider = timeProvider;
             _options = options.Value;
+            _inventory = inventory;
+            _logger = logger;
         }
 
         public async Task<Result<PaymentDto>> StartAsync(
@@ -94,6 +101,78 @@ namespace booking.Services.Payments
                 ? Result<PaymentDto>.Failure(ErrorType.NotFound, $"Booking with ID {bookingId} has no payment.")
                 : Result<PaymentDto>.Success(ToDto(payment));
         }
+
+        public async Task<Result> HandleAsync(ProviderEvent providerEvent, CancellationToken cancellationToken)
+        {
+            // The record of the event and everything it causes are committed together: either both
+            // happen, or the provider delivers again and finds neither.
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            int recorded = await _context.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO "WebhookEvents" ("Provider", "EventId", "ReceivedAt")
+                VALUES ({_gateway.Name}, {providerEvent.Id}, {_timeProvider.GetUtcNow()})
+                ON CONFLICT DO NOTHING
+                """, cancellationToken);
+            // A parallel delivery of the same event waits on the insert until the first one commits.
+            if (recorded == 0)
+            {
+                return Result.Success();
+            }
+
+            if (providerEvent.Type != ProviderEvent.Succeeded)
+            {
+                // A declined card changes nothing: the guest may try again until the hold expires.
+                await transaction.CommitAsync(cancellationToken);
+                return Result.Success();
+            }
+
+            var payment = await _context.Payments
+                .Include(p => p.Booking)
+                .FirstOrDefaultAsync(
+                    p => p.Provider == _gateway.Name && p.ProviderPaymentId == providerEvent.PaymentId,
+                    cancellationToken);
+            if (payment == null)
+            {
+                return Result.Failure(ErrorType.NotFound, "Unknown payment.");
+            }
+
+            if (payment.Amount != providerEvent.Amount || payment.Currency != providerEvent.Currency)
+            {
+                _logger.LogError(
+                    "Provider reports {Amount} {Currency} for payment {PaymentId}, which differs from ours.",
+                    providerEvent.Amount, providerEvent.Currency, payment.Id);
+                return Result.Failure(ErrorType.Validation, "The amount does not match the payment.");
+            }
+
+            if (payment.Status == PaymentStatus.RequiresAction)
+            {
+                payment.Status = PaymentStatus.Succeeded;
+                var booking = payment.Booking;
+                bool confirmed = booking.ConfirmPaid().IsSuccess;
+                try
+                {
+                    // Booking first, then counters: the same order as every other status change.
+                    await _context.SaveChangesAsync(cancellationToken);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    // For example the hold expired at this very moment. The next delivery sees that.
+                    return Result.Failure(ErrorType.Conflict, "The booking changed. Deliver the event again.");
+                }
+
+                if (confirmed)
+                {
+                    await _inventory.ConfirmHoldAsync(
+                        booking.RoomTypeId, booking.CheckIn, booking.CheckOut, cancellationToken);
+                }
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            return Result.Success();
+        }
+
+        public Task<string> GetProviderPaymentIdAsync(Guid paymentId, CancellationToken cancellationToken) =>
+            _context.Payments.Where(p => p.Id == paymentId).Select(p => p.ProviderPaymentId).SingleAsync(cancellationToken);
 
         private Task<Payment?> FindAsync(Guid bookingId, CancellationToken cancellationToken) =>
             _context.Payments.FirstOrDefaultAsync(p => p.BookingId == bookingId, cancellationToken);

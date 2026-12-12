@@ -10,5 +10,10 @@ namespace booking.Services.Payments
 
         // The payment of a booking, for its guest, its hotel or an admin.
         Task<Result<PaymentDto>> GetAsync(Guid bookingId, Actor actor, CancellationToken cancellationToken);
+
+        // Applies a verified provider event. Repeated deliveries succeed without doing anything again.
+        Task<Result> HandleAsync(ProviderEvent providerEvent, CancellationToken cancellationToken);
+
+        Task<string> GetProviderPaymentIdAsync(Guid paymentId, CancellationToken cancellationToken);
     }
 }

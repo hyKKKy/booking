@@ -63,7 +63,8 @@ builder.Services.AddOptions<PaymentOptions>()
     .BindConfiguration(PaymentOptions.SectionName)
     .ValidateDataAnnotations()
     .ValidateOnStart();
-builder.Services.AddSingleton<IPaymentGateway, FakePaymentGateway>();
+builder.Services.AddSingleton<FakePaymentGateway>();
+builder.Services.AddSingleton<IPaymentGateway>(services => services.GetRequiredService<FakePaymentGateway>());
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
