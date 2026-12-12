@@ -18,6 +18,7 @@ namespace booking.Data
         public DbSet<Hotel> Hotels => Set<Hotel>();
         public DbSet<RoomType> RoomTypes => Set<RoomType>();
         public DbSet<PriceOverride> PriceOverrides => Set<PriceOverride>();
+        public DbSet<InventoryDay> InventoryDays => Set<InventoryDay>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -115,7 +116,18 @@ namespace booking.Data
                 .HasForeignKey(b => b.RoomId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<InventoryDay>(day =>
+            {
+                day.HasKey(d => new { d.RoomTypeId, d.Date });
+                day.HasOne(d => d.RoomType)
+                    .WithMany()
+                    .HasForeignKey(d => d.RoomTypeId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                // The last line of defence against overbooking.
+                day.ToTable(t => t.HasCheckConstraint(
+                    "CK_InventoryDays_NotOversold",
+                    "\"Booked\" >= 0 AND \"Held\" >= 0 AND \"Booked\" + \"Held\" <= \"Total\""));
+            });
         }
-
     }
 }

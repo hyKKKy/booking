@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using booking.Entities;
 using Microsoft.EntityFrameworkCore;
 using booking.DTOs.Rooms;
-using booking.Services.Bookings;
+using booking.Services.Rooms;
 
 namespace booking.Controllers
 {
@@ -15,12 +15,12 @@ namespace booking.Controllers
     {
         private readonly AppDbContext _context;
 
-        private readonly IBookingService _bookingService;
+        private readonly IRoomService _roomService;
 
-        public RoomsController(AppDbContext context, IBookingService bookingService)
+        public RoomsController(AppDbContext context, IRoomService roomService)
         {
             _context = context;
-            _bookingService = bookingService;
+            _roomService = roomService;
         }
 
         private static RoomDto ToDto(Room room)
@@ -35,30 +35,15 @@ namespace booking.Controllers
 
         [HttpPost]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> CreateRoom(CreateRoomDto dto)
+        public async Task<IActionResult> CreateRoom(CreateRoomDto dto, CancellationToken cancellationToken)
         {
-            var roomType = await _context.RoomTypes.FindAsync(dto.RoomTypeId);
-            if (roomType == null)
+            var result = await _roomService.CreateAsync(dto, cancellationToken);
+            if (!result.IsSuccess)
             {
-                return NotFound($"RoomType with ID {dto.RoomTypeId} not found.");
+                return this.ToProblem(result.Error!);
             }
 
-            bool roomExists = await _context.Rooms
-                .AnyAsync(r => r.Number == dto.Number && r.RoomType.HotelId == roomType.HotelId);
-            if (roomExists)
-            {
-                return Conflict($"A room with the number '{dto.Number}' already exists in this hotel.");
-            }
-
-            Room room = new Room
-            {
-                Number = dto.Number,
-                RoomTypeId = dto.RoomTypeId
-            };
-            _context.Rooms.Add(room);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetRoom), new { id = room.Id }, ToDto(room));
+            return CreatedAtAction(nameof(GetRoom), new { id = result.Value!.Id }, result.Value);
         }
 
         [HttpGet]
@@ -108,52 +93,13 @@ namespace booking.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateRoom(Guid id, UpdateRoomDto dto, CancellationToken cancellationToken)
         {
-            var room = await _context.Rooms
-                .Include(r => r.RoomType)
-                .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
-            if (room == null)
+            var result = await _roomService.UpdateAsync(id, dto, cancellationToken);
+            if (!result.IsSuccess)
             {
-                return NotFound();
+                return this.ToProblem(result.Error!);
             }
 
-            var roomType = await _context.RoomTypes.FindAsync([dto.RoomTypeId], cancellationToken);
-            if (roomType == null)
-            {
-                return NotFound($"RoomType with ID {dto.RoomTypeId} not found.");
-            }
-
-            if (roomType.HotelId != room.RoomType.HotelId)
-            {
-                return BadRequest("Room type belongs to a different hotel.");
-            }
-
-            bool roomExists = await _context.Rooms.AnyAsync(r => r.Id != id && r.Number == dto.Number && r.RoomType.HotelId == roomType.HotelId, cancellationToken);
-            if (roomExists)
-            {
-                return Conflict($"A room with the number '{dto.Number}' already exists in this hotel.");
-            }
-            if (dto.RoomTypeId != room.RoomTypeId)
-            {
-                var removal = await _bookingService.PrepareRoomRemovalFromTypeAsync(room, cancellationToken);
-                if (!removal.IsSuccess)
-                {
-                    return this.ToProblem(removal.Error!);
-                }
-            }
-
-            room.Number = dto.Number;
-            room.RoomTypeId = dto.RoomTypeId;
-
-            try
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return Conflict("The room type was changed by another request. Please try again.");
-            }
             return NoContent();
         }
-
     }
 }

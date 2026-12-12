@@ -1,4 +1,4 @@
-﻿namespace booking.Entities.Enums
+namespace booking.Entities.Enums
 {
     public enum Status
     {

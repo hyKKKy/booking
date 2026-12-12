@@ -8,7 +8,8 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using booking.Infrastructure;
 using booking.Services.Auth;
-using booking.Services.Availability;
+using booking.Services.Inventory;
+using booking.Services.Rooms;
 using booking.Services.Bookings;
 using booking.Services.Pricing;
 using booking.Services.Search;
@@ -44,7 +45,8 @@ builder.Services.AddIdentityCore<User>(options =>
     })
     .AddEntityFrameworkStores<AppDbContext>();
 builder.Services.AddScoped<IPricingService, PricingService>();
-builder.Services.AddScoped<IAvailabilityService, AvailabilityService>();
+builder.Services.AddScoped<IInventoryService, InventoryService>();
+builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -70,7 +72,6 @@ builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
 });
-
 
 builder.Services.AddApiRateLimiting();
 builder.Services.AddProblemDetails();

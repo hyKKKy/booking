@@ -56,8 +56,7 @@ namespace booking.IntegrationTests
         [Fact]
         public async Task CreateBooking_MoreRequestsThanRooms_NeverSellsMoreThanTheRooms()
         {
-            // Not "exactly N": a request that keeps losing the race gives up after its retries with 409.
-            // What must never happen is an oversold room or a response that disagrees with the database.
+            // Exactly as many as there are rooms: nobody is turned away while a room is still free.
             const int rooms = 3;
             var guests = await AddGuestClientsAsync(12);
 
@@ -71,7 +70,7 @@ namespace booking.IntegrationTests
                         client => () => PostBookingAsync(client, room.Id, checkIn, checkIn.AddDays(2))));
 
                 var created = responses.Count(r => r.StatusCode == HttpStatusCode.Created);
-                Assert.InRange(created, 1, rooms);
+                Assert.Equal(rooms, created);
                 Assert.All(
                     responses.Where(r => r.StatusCode != HttpStatusCode.Created),
                     r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));

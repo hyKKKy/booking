@@ -2,7 +2,6 @@ using booking.Common;
 using booking.Data;
 using booking.Domain;
 using booking.DTOs.Search;
-using booking.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace booking.Services.Search
@@ -42,7 +41,7 @@ namespace booking.Services.Search
             // Invariant on this side, so the match does not depend on the server's culture.
             var cityLower = city.ToLowerInvariant();
 
-            // Three queries for any number of results: the candidates, their bookings, their prices.
+            // Three queries for any number of results: the candidates, their free rooms, their prices.
             var candidates = await _context.RoomTypes
                 .Where(rt => rt.Hotel.City.ToLower() == cityLower && rt.Capacity >= query.Guests && rt.Rooms.Any())
                 .Select(rt => new Candidate(
@@ -60,14 +59,12 @@ namespace booking.Services.Search
 
             var ids = candidates.Select(c => c.Id).ToList();
 
-            var staysByType = (await _context.Bookings
-                    .Where(b => ids.Contains(b.RoomTypeId)
-                        && Booking.ActiveStatuses.Contains(b.Status)
-                        && b.CheckIn < query.CheckOut && b.CheckOut > query.CheckIn)
-                    .Select(b => new { b.RoomTypeId, b.CheckIn, b.CheckOut })
+            var freeByType = (await _context.InventoryDays
+                    .Where(d => ids.Contains(d.RoomTypeId) && d.Date >= query.CheckIn && d.Date < query.CheckOut)
+                    .Select(d => new { d.RoomTypeId, d.Date, Free = d.Total - d.Booked - d.Held })
                     .ToListAsync(cancellationToken))
-                .GroupBy(b => b.RoomTypeId)
-                .ToDictionary(g => g.Key, g => g.Select(b => new Stay(b.CheckIn, b.CheckOut)).ToList());
+                .GroupBy(d => d.RoomTypeId)
+                .ToDictionary(g => g.Key, g => g.ToDictionary(d => d.Date, d => d.Free));
 
             var overridesByType = (await _context.PriceOverrides
                     .Where(po => ids.Contains(po.RoomTypeId) && po.Date >= query.CheckIn && po.Date < query.CheckOut)
@@ -79,8 +76,8 @@ namespace booking.Services.Search
             var results = new List<RoomTypeSearchResultDto>();
             foreach (var candidate in candidates)
             {
-                var stays = staysByType.GetValueOrDefault(candidate.Id) ?? [];
-                int available = AvailabilityCalculator.AvailableRooms(candidate.RoomCount, stays, query.CheckIn, query.CheckOut);
+                var free = freeByType.GetValueOrDefault(candidate.Id) ?? new Dictionary<DateOnly, int>();
+                int available = AvailabilityCalculator.AvailableRooms(candidate.RoomCount, free, query.CheckIn, query.CheckOut);
                 if (available == 0)
                 {
                     continue;

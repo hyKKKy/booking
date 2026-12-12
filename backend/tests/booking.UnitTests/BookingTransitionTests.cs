@@ -6,10 +6,25 @@ namespace booking.UnitTests
 {
     public class BookingTransitionTests
     {
+        private static readonly DateOnly Today = new(2030, 6, 10);
+
+        private static Booking With(Status status) => new()
+        {
+            Status = status,
+            CheckIn = Today,
+            CheckOut = Today.AddDays(2)
+        };
+
+        private static void AssertRefused(Booking subject, Status unchanged, Result result)
+        {
+            Assert.Equal(ErrorType.Conflict, result.Error!.Type);
+            Assert.Equal(unchanged, subject.Status);
+        }
+
         [Fact]
         public void Confirm_Pending_BecomesConfirmed()
         {
-            var subject = new Booking { Status = Status.Pending };
+            var subject = With(Status.Pending);
 
             var result = subject.Confirm();
 
@@ -22,14 +37,11 @@ namespace booking.UnitTests
         [InlineData(Status.Cancelled)]
         [InlineData(Status.CheckedIn)]
         [InlineData(Status.CheckedOut)]
-        public void Confirm_NotPending_ConflictsAndKeepsStatus(Status status)
+        public void Confirm_NotPending_IsRefused(Status status)
         {
-            var subject = new Booking { Status = status };
+            var subject = With(status);
 
-            var result = subject.Confirm();
-
-            Assert.Equal(ErrorType.Conflict, result.Error!.Type);
-            Assert.Equal(status, subject.Status);
+            AssertRefused(subject, status, subject.Confirm());
         }
 
         [Theory]
@@ -37,7 +49,7 @@ namespace booking.UnitTests
         [InlineData(Status.Confirmed)]
         public void Cancel_PendingOrConfirmed_BecomesCancelled(Status status)
         {
-            var subject = new Booking { Status = status };
+            var subject = With(status);
 
             var result = subject.Cancel();
 
@@ -49,14 +61,11 @@ namespace booking.UnitTests
         [InlineData(Status.Cancelled)]
         [InlineData(Status.CheckedIn)]
         [InlineData(Status.CheckedOut)]
-        public void Cancel_OtherStatus_ConflictsAndKeepsStatus(Status status)
+        public void Cancel_OtherStatus_IsRefused(Status status)
         {
-            var subject = new Booking { Status = status };
+            var subject = With(status);
 
-            var result = subject.Cancel();
-
-            Assert.Equal(ErrorType.Conflict, result.Error!.Type);
-            Assert.Equal(status, subject.Status);
+            AssertRefused(subject, status, subject.Cancel());
         }
 
         [Fact]

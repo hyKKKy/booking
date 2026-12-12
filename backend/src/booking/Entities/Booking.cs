@@ -32,7 +32,7 @@ namespace booking.Entities
         {
             if (Status != Status.Pending)
             {
-                return Result.Failure(ErrorType.Conflict, $"Only a pending booking can be confirmed (current status: {Status}).");
+                return Refuse("Only a pending booking can be confirmed");
             }
 
             Status = Status.Confirmed;
@@ -43,11 +43,14 @@ namespace booking.Entities
         {
             if (Status is not (Status.Pending or Status.Confirmed))
             {
-                return Result.Failure(ErrorType.Conflict, $"Only a pending or confirmed booking can be cancelled (current status: {Status}).");
+                return Refuse("Only a pending or confirmed booking can be cancelled");
             }
 
             Status = Status.Cancelled;
             return Result.Success();
         }
+
+        private Result Refuse(string rule) =>
+            Result.Failure(ErrorType.Conflict, $"{rule} (current status: {Status}).");
     }
 }

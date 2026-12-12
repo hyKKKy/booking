@@ -165,6 +165,31 @@ namespace booking.Migrations
                     b.ToTable("Hotels");
                 });
 
+            modelBuilder.Entity("booking.Entities.InventoryDay", b =>
+                {
+                    b.Property<Guid>("RoomTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Booked")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Held")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("integer");
+
+                    b.HasKey("RoomTypeId", "Date");
+
+                    b.ToTable("InventoryDays", t =>
+                        {
+                            t.HasCheckConstraint("CK_InventoryDays_NotOversold", "\"Booked\" >= 0 AND \"Held\" >= 0 AND \"Booked\" + \"Held\" <= \"Total\"");
+                        });
+                });
+
             modelBuilder.Entity("booking.Entities.PriceOverride", b =>
                 {
                     b.Property<Guid>("Id")
@@ -425,6 +450,17 @@ namespace booking.Migrations
                     b.Navigation("RoomType");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("booking.Entities.InventoryDay", b =>
+                {
+                    b.HasOne("booking.Entities.RoomType", "RoomType")
+                        .WithMany()
+                        .HasForeignKey("RoomTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RoomType");
                 });
 
             modelBuilder.Entity("booking.Entities.PriceOverride", b =>
