@@ -1,0 +1,143 @@
+import 'server-only';
+
+import { cache } from 'react';
+
+import type { Search } from '@/features/search/params';
+
+import { apiClient } from './client';
+import { ApiError } from './errors';
+import type { components } from './schema';
+
+// The OpenAPI document marks most response fields optional and numbers as "number | string".
+// The API always sends them, so they are narrowed here, in one place.
+type Schemas = components['schemas'];
+
+export type BookingStatus = Schemas['Status'];
+export type PaymentStatus = Schemas['PaymentStatus'];
+
+export type Night = { date: string; price: number };
+export type RoomOffer = {
+  roomTypeId: string;
+  roomTypeName: string;
+  capacity: number;
+  description: string | null;
+  hotelId: string;
+  hotelName: string;
+  city: string;
+  address: string;
+  availableRooms: number;
+  totalPrice: number;
+  nights: Night[];
+};
+export type Hotel = { id: string; name: string; city: string; address: string; description: string | null };
+export type RoomType = {
+  id: string;
+  hotelId: string;
+  name: string;
+  capacity: number;
+  basePrice: number;
+  description: string | null;
+};
+export type Booking = {
+  id: string;
+  roomTypeId: string;
+  checkIn: string;
+  checkOut: string;
+  status: BookingStatus;
+  totalPrice: number;
+  createdAt: string;
+  holdExpiresAt: string | null;
+};
+export type Payment = { status: PaymentStatus; amount: number; checkoutUrl: string | null };
+
+function toOffer(dto: Schemas['RoomTypeSearchResultDto']): RoomOffer {
+  return {
+    roomTypeId: dto.roomTypeId!,
+    roomTypeName: dto.roomTypeName,
+    capacity: Number(dto.capacity),
+    description: dto.description ?? null,
+    hotelId: dto.hotelId!,
+    hotelName: dto.hotelName,
+    city: dto.city,
+    address: dto.address,
+    availableRooms: Number(dto.availableRooms),
+    totalPrice: Number(dto.totalPrice),
+    nights: dto.nights.map((night) => ({ date: night.date!, price: Number(night.price) })),
+  };
+}
+
+function toBooking(dto: Schemas['BookingDto']): Booking {
+  return {
+    id: dto.id!,
+    roomTypeId: dto.roomTypeId!,
+    checkIn: dto.checkIn!,
+    checkOut: dto.checkOut!,
+    status: dto.status!,
+    totalPrice: Number(dto.totalPrice),
+    createdAt: dto.createdAt!,
+    holdExpiresAt: dto.holdExpiresAt ?? null,
+  };
+}
+
+/** Returns the data, or null for "not found"; any other failure is thrown. */
+function unwrap<T>({ data, response }: { data?: T; response: Response }): T | null {
+  if (response.status === 404) return null;
+  if (!response.ok || data === undefined) throw new ApiError(response.status);
+  return data;
+}
+
+export async function searchRooms({ city, checkIn, checkOut, guests }: Search): Promise<RoomOffer[]> {
+  const api = await apiClient();
+  const result = await api.GET('/api/Search/room-types', {
+    params: { query: { City: city, CheckIn: checkIn, CheckOut: checkOut, Guests: guests } },
+  });
+  return (unwrap(result) ?? []).map(toOffer);
+}
+
+export const getHotel = cache(async (id: string): Promise<Hotel | null> => {
+  const api = await apiClient();
+  const dto = unwrap(await api.GET('/api/Hotels/{id}', { params: { path: { id } } }));
+  return dto && { id: dto.id!, name: dto.name, city: dto.city, address: dto.address, description: dto.description ?? null };
+});
+
+function toRoomType(dto: Schemas['RoomTypeDto']): RoomType {
+  return {
+    id: dto.id!,
+    hotelId: dto.hotelId!,
+    name: dto.name,
+    capacity: Number(dto.capacity),
+    basePrice: Number(dto.basePrice),
+    description: dto.description ?? null,
+  };
+}
+
+export const getRoomType = cache(async (id: string): Promise<RoomType | null> => {
+  const api = await apiClient();
+  const dto = unwrap(await api.GET('/api/RoomTypes/{id}', { params: { path: { id } } }));
+  return dto && toRoomType(dto);
+});
+
+export async function getHotelRoomTypes(hotelId: string): Promise<RoomType[]> {
+  const api = await apiClient();
+  const result = await api.GET('/api/RoomTypes', { params: { query: { hotelId, PageSize: 100 } } });
+  return (unwrap(result) ?? []).map(toRoomType);
+}
+
+export async function getBooking(id: string): Promise<Booking | null> {
+  const api = await apiClient();
+  const dto = unwrap(await api.GET('/api/Bookings/{id}', { params: { path: { id } } }));
+  return dto && toBooking(dto);
+}
+
+export async function getMyBookings(page: number, pageSize: number) {
+  const api = await apiClient();
+  const result = await api.GET('/api/Bookings/my', { params: { query: { Page: page, PageSize: pageSize } } });
+  const items = (unwrap(result) ?? []).map(toBooking);
+  return { items, totalCount: Number(result.response.headers.get('X-Total-Count') ?? items.length) };
+}
+
+export async function getPayment(bookingId: string): Promise<Payment | null> {
+  const api = await apiClient();
+  const dto = unwrap(await api.GET('/api/bookings/{bookingId}/payment', { params: { path: { bookingId } } }));
+  return dto && { status: dto.status!, amount: Number(dto.amount), checkoutUrl: dto.checkoutUrl ?? null };
+}
