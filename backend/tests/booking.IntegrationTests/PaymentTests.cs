@@ -5,6 +5,9 @@ using booking.Entities;
 using booking.Entities.Enums;
 using booking.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 
 namespace booking.IntegrationTests
 {
@@ -35,6 +38,20 @@ namespace booking.IntegrationTests
             Assert.Equal(id, read!.Id);
             Assert.Equal((100m, "UAH", PaymentStatus.RequiresAction), (read.Amount, read.Currency, read.Status));
             Assert.Equal(1, await Fixture.WithDbAsync(context => context.Payments.CountAsync(Ct)));
+        }
+
+        [Fact]
+        public void Production_DoesNotStartWithTheFakeProviderUnlessAskedTo()
+        {
+            static Action<IServiceCollection> InProduction() => services =>
+                services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = "Production" });
+
+            var refused = Assert.ThrowsAny<Exception>(
+                () => Fixture.CreateCustomClient(configureServices: InProduction()));
+            using var allowed = Fixture.CreateCustomClient(
+                new Dictionary<string, string?> { ["Payments:AllowFakeProvider"] = "true" }, InProduction());
+
+            Assert.Contains("payment provider", refused.ToString());
         }
 
         [Fact]

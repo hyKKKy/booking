@@ -20,7 +20,9 @@ in any order, and can be forged by anyone who finds the address.
 - A payment for a booking that can no longer be confirmed, and the cancellation of a paid booking, set the
   payment to `RefundPending` in the same transaction. A background service sends the refund with a fixed
   idempotency key until the provider accepts it.
-- Every cancellation refunds the full amount. Cancellation policies will change that.
+- Every cancellation refunds the full amount. Cancellation policies will change that. Until then a guest
+  cannot cancel a confirmed booking from the check-in date on, or a stay could be refunded after it was used.
+- The fake provider is refused in Production unless `Payments:AllowFakeProvider` is set.
 - The hold shrinks from 24 hours to 15 minutes. Confirming by hand is left to admins.
 
 ## Consequences

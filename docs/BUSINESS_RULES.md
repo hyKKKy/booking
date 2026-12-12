@@ -47,7 +47,8 @@
 - Payment statuses: `RequiresAction`, `Succeeded`, `NeedsReview`, `RefundPending`, `Refunded`. `NeedsReview` means
   the provider reported another amount: the booking is not confirmed and a person has to settle it.
 - The full amount is refunded when a paid booking is cancelled (by anyone), and when a payment arrives for a
-  booking that is cancelled, expired or already confirmed by an admin. There are no cancellation fees yet.
+  booking that is cancelled, expired or already confirmed by an admin. There are no cancellation fees yet, so from the
+  check-in date a guest asks the hotel to cancel.
 - Refunds are sent within half a minute and repeated until the provider accepts them.
 - All prices are in one currency (`Payments:Currency`, `UAH`).
 
@@ -66,7 +67,7 @@
 | (new) | `Pending` | any signed-in user |
 | `Pending` | `Confirmed` | the payment provider's event, or an admin before the hold deadline |
 | `Pending` | `Expired` | the system, at the hold deadline |
-| `Pending`, `Confirmed` | `Cancelled` | the guest who booked, the hotel's members or an admin |
+| `Pending`, `Confirmed` | `Cancelled` | the guest who booked, the hotel's members or an admin; a guest cannot cancel a `Confirmed` booking from the check-in date on |
 | `Confirmed` | `CheckedIn` | the hotel's members or an admin, on a day of the stay |
 | `CheckedIn` | `CheckedOut` | the hotel's members or an admin |
 

@@ -62,6 +62,9 @@ builder.Services.AddHostedService<HoldExpiryService>();
 builder.Services.AddOptions<PaymentOptions>()
     .BindConfiguration(PaymentOptions.SectionName)
     .ValidateDataAnnotations()
+    .Validate<IHostEnvironment>(
+        (options, environment) => !environment.IsProduction() || options.AllowFakeProvider,
+        "There is no real payment provider yet. Set Payments:AllowFakeProvider to run without taking money.")
     .ValidateOnStart();
 builder.Services.AddSingleton<FakePaymentGateway>();
 builder.Services.AddSingleton<IPaymentGateway>(services => services.GetRequiredService<FakePaymentGateway>());

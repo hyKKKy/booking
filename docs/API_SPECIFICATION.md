@@ -101,7 +101,7 @@ All endpoints require a JWT. Errors are returned as `ProblemDetails`.
 | `POST /api/bookings` | signed-in user | `201` + booking | `400` invalid stay, `401`, `404` unknown room type, `409` sold out or price changed |
 | `GET /api/bookings/my` | signed-in user | `200` list, newest first | `401` |
 | `GET /api/bookings/{id}` | guest, hotel member or admin | `200` | `401`, `404` |
-| `POST /api/bookings/{id}/cancel` | guest, hotel member or admin | `204` | `401`, `404`, `409` status does not allow it |
+| `POST /api/bookings/{id}/cancel` | guest, hotel member or admin | `204` | `401`, `404`, `409` status does not allow it, or the guest's stay has started |
 | `POST /api/bookings/{id}/confirm` | admin | `204` | `401`, `403` hotel member, `404`, `409` not pending or hold expired |
 | `POST /api/bookings/{id}/check-in` | hotel member or admin | `204` | `401`, `404` unknown booking, or no such room of the booked type, `409` not confirmed, outside the stay or room occupied |
 | `POST /api/bookings/{id}/check-out` | hotel member or admin | `204` | `401`, `404`, `409` not checked in |

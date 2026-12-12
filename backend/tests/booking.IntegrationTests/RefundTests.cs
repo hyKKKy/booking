@@ -98,6 +98,23 @@ namespace booking.IntegrationTests
         }
 
         [Fact]
+        public async Task GuestCannotCancelAPaidStayThatHasStarted_ButTheHotelCan()
+        {
+            var (guest, booking, paid) = await StartedPaymentAsync();
+            await DeliverAsync(paid);
+            Fixture.Time.Advance(TimeSpan.FromDays(5));
+
+            var byGuest = await CancelAsync(guest, booking);
+            var kept = await PaymentStatusAsync(booking);
+            var byAdmin = await CancelAsync(Fixture.CreateClientFor(await Data.AddAdminAsync()), booking);
+
+            Assert.Equal(HttpStatusCode.Conflict, byGuest.StatusCode);
+            Assert.Equal(PaymentStatus.Succeeded, kept);
+            Assert.Equal(HttpStatusCode.NoContent, byAdmin.StatusCode);
+            Assert.Equal(PaymentStatus.RefundPending, await PaymentStatusAsync(booking));
+        }
+
+        [Fact]
         public async Task PaymentAfterTheHoldExpired_IsRefunded()
         {
             var (_, booking, paid) = await StartedPaymentAsync();

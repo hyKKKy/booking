@@ -158,6 +158,16 @@ namespace booking.Services.Bookings
             }
 
             bool wasPending = found.Status == Status.Pending;
+            // A cancellation refunds in full, so once the stay has begun a guest cannot take back a
+            // night they may already have used. The hotel still can.
+            if (found.Status == Status.Confirmed
+                && found.CheckIn <= StayRules.Today(_timeProvider)
+                && await FindManagedAsync(id, actor, cancellationToken) == null)
+            {
+                return Result.Failure(
+                    ErrorType.Conflict, "The stay has already started. Contact the hotel to cancel.");
+            }
+
             var cancelled = found.Cancel();
             if (!cancelled.IsSuccess)
             {

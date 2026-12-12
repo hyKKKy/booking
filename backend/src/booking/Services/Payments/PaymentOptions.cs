@@ -16,6 +16,9 @@ namespace booking.Services.Payments
         [MinLength(32)]
         public string? WebhookSecret { get; set; }
 
+        // The fake provider takes no money, so in Production it has to be asked for (a public demo).
+        public bool AllowFakeProvider { get; set; }
+
         public bool RefundInBackground { get; set; } = true;
 
         [Range(1, 3600)]
