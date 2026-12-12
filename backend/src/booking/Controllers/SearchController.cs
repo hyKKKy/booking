@@ -1,11 +1,14 @@
 using booking.DTOs.Search;
 using booking.Services.Search;
+using booking.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace booking.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [EnableRateLimiting(RateLimitPolicies.Search)]
     public class SearchController : ControllerBase
     {
         private readonly ISearchService _searchService;

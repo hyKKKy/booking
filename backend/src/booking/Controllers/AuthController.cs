@@ -2,9 +2,11 @@ using System.Security.Claims;
 using booking.Data;
 using booking.DTOs.Auth;
 using booking.Entities;
+using booking.Infrastructure;
 using booking.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace booking.Controllers
@@ -42,6 +44,7 @@ namespace booking.Controllers
         private static string NormalizeEmail(string email) => email.ToLowerInvariant();
 
         [HttpPost("register")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         [ProducesResponseType<UserDto>(StatusCodes.Status201Created)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -78,6 +81,7 @@ namespace booking.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]

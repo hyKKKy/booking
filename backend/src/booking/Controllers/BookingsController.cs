@@ -3,7 +3,9 @@ using System.Security.Claims;
 using booking.DTOs.Bookings;
 using booking.Services.Bookings;
 using Microsoft.AspNetCore.Authorization;
+using booking.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace booking.Controllers
 {
@@ -20,6 +22,7 @@ namespace booking.Controllers
         }
 
         [HttpPost]
+        [EnableRateLimiting(RateLimitPolicies.BookingWrite)]
         [ProducesResponseType<BookingDto>(StatusCodes.Status201Created)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -42,6 +45,7 @@ namespace booking.Controllers
         }
 
         [HttpGet("my")]
+        [EnableRateLimiting(RateLimitPolicies.BookingRead)]
         [ProducesResponseType<IReadOnlyList<BookingDto>>(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetMyBookings([FromQuery] PageQuery paging, CancellationToken cancellationToken)
@@ -55,6 +59,7 @@ namespace booking.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [EnableRateLimiting(RateLimitPolicies.BookingRead)]
         [ProducesResponseType<BookingDto>(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -75,6 +80,7 @@ namespace booking.Controllers
         }
 
         [HttpPost("{id:guid}/cancel")]
+        [EnableRateLimiting(RateLimitPolicies.BookingWrite)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -96,6 +102,7 @@ namespace booking.Controllers
         }
 
         [HttpPost("{id:guid}/confirm")]
+        [EnableRateLimiting(RateLimitPolicies.BookingWrite)]
         [Authorize(Roles = "Admin")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
