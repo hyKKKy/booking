@@ -69,6 +69,42 @@ namespace booking.IntegrationTests
             Assert.Equal(200m, stored.TotalPrice);
         }
 
+        [Fact]
+        public async Task CreateBooking_ExpectedTotalIsStillRight_Books()
+        {
+            var guest = await Data.AddUserAsync();
+            var room = await Data.AddRoomTypeAsync(basePrice: 100m);
+            var checkIn = Today.AddDays(5);
+
+            var response = await Fixture.CreateClientFor(guest).PostAsJsonAsync(
+                "/api/bookings",
+                new { roomTypeId = room.Id, checkIn, checkOut = checkIn.AddDays(2), expectedTotal = 200m }, Ct);
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task CreateBooking_PriceChangedSinceTheQuote_ReturnsNewTotalAndKeepsTheRoomFree()
+        {
+            var guest = await Data.AddUserAsync();
+            var room = await Data.AddRoomTypeAsync(basePrice: 100m);
+            var checkIn = Today.AddDays(5);
+            await Data.AddPriceOverrideAsync(room.Id, checkIn, 150m);
+            var client = Fixture.CreateClientFor(guest);
+
+            var response = await client.PostAsJsonAsync(
+                "/api/bookings",
+                new { roomTypeId = room.Id, checkIn, checkOut = checkIn.AddDays(2), expectedTotal = 200m }, Ct);
+            var problem = await response.Content.ReadAsStringAsync(Ct);
+            var retry = await PostBookingAsync(client, room.Id, checkIn, checkIn.AddDays(2));
+
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            using var json = System.Text.Json.JsonDocument.Parse(problem);
+            Assert.Equal("booking.price_changed", json.RootElement.GetProperty("code").GetString());
+            Assert.Equal(250m, json.RootElement.GetProperty("currentTotal").GetDecimal());
+            Assert.Equal(HttpStatusCode.Created, retry.StatusCode);
+        }
+
         [Theory]
         [InlineData(-1, 2)] // starts yesterday
         [InlineData(2, 2)] // no nights

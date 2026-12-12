@@ -32,7 +32,7 @@ namespace booking.IntegrationTests
             await client.PostAsync($"/api/bookings/{created.Id}/cancel", null, Ct);
             var afterCancel = await CountersAsync(room.Id);
 
-            Assert.Equal(Fixture.Time.GetUtcNow().AddHours(24), created.HoldExpiresAt);
+            Assert.Equal(Fixture.Time.GetUtcNow().AddMinutes(15), created.HoldExpiresAt);
             Assert.Equal([(2, 0, 1), (2, 0, 1)], afterCreate);
             Assert.Equal([(2, 1, 0), (2, 1, 0)], afterConfirm);
             Assert.Equal([(2, 0, 0), (2, 0, 0)], afterCancel);
@@ -76,9 +76,9 @@ namespace booking.IntegrationTests
             var created = await ReadBookingAsync(
                 await PostBookingAsync(Fixture.CreateClientFor(guest), room.Id, checkIn, checkIn.AddDays(2)));
 
-            Fixture.Time.Advance(TimeSpan.FromHours(23));
+            Fixture.Time.Advance(TimeSpan.FromMinutes(14));
             var early = await ExpireHoldsAsync();
-            Fixture.Time.Advance(TimeSpan.FromHours(1));
+            Fixture.Time.Advance(TimeSpan.FromMinutes(1));
             var due = await ExpireHoldsAsync();
             var again = await ExpireHoldsAsync();
             var rebooked = await PostBookingAsync(

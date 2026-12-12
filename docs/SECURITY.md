@@ -32,7 +32,10 @@ Known limitations (planned work):
   hotel are bounded only by the write limit.
 - The description, room type names and room type descriptions of an approved hotel change without a new review.
 - A suspended hotel's members keep managing it, including its guests' names and emails.
-- A guest does not confirm the price: a change between search and booking is applied silently.
+- Payments use a fake provider: no money moves. The webhook is authenticated by its signature; without
+  `Payments:WebhookSecret` a random one is made at startup, so outside requests are refused. The secret belongs
+  in User Secrets or the environment.
+- The webhook is not rate limited; its body is limited to 64 KB.
 - An owner can add any registered user by email without that user accepting, and learns whether an email is
   registered and the user's name. An invitation the user accepts would close this.
 - No audit trail of who confirmed, cancelled or changed what.
@@ -44,5 +47,5 @@ Known limitations (planned work):
 - **Per instance.** Counters live in memory; scaling out needs a shared store (Redis) or limits at the proxy.
 - A fixed window allows a short double burst at a window boundary.
 - Anonymous catalog reads (`/api/hotels`, `/api/roomtypes`) are paginated but not rate limited.
-- Pending bookings hold inventory until they expire (24 hours by default) and there is no cap per user; write
+- Pending bookings hold inventory until they expire (15 minutes by default) and there is no cap per user; write
   limits only slow down an account that blocks rooms.

@@ -86,6 +86,15 @@ namespace booking.Services.Bookings
                 return Result<BookingDto>.Failure(price.Error!.Type, price.Error.Message);
             }
 
+            if (dto.ExpectedTotal is { } expected && expected != price.Value)
+            {
+                // Returning without a commit releases the room taken above.
+                return Result<BookingDto>.Failure(
+                    ErrorType.Conflict,
+                    "The price has changed. Check the new total and book again.",
+                    new Dictionary<string, object?> { ["code"] = "booking.price_changed", ["currentTotal"] = price.Value });
+            }
+
             var now = _timeProvider.GetUtcNow();
             var newBooking = new Booking
             {
@@ -149,6 +158,16 @@ namespace booking.Services.Bookings
             }
 
             bool wasPending = found.Status == Status.Pending;
+            // A cancellation refunds in full, so once the stay has begun a guest cannot take back a
+            // night they may already have used. The hotel still can.
+            if (found.Status == Status.Confirmed
+                && found.CheckIn <= StayRules.Today(_timeProvider)
+                && await FindManagedAsync(id, actor, cancellationToken) == null)
+            {
+                return Result.Failure(
+                    ErrorType.Conflict, "The stay has already started. Contact the hotel to cancel.");
+            }
+
             var cancelled = found.Cancel();
             if (!cancelled.IsSuccess)
             {
@@ -156,9 +175,17 @@ namespace booking.Services.Bookings
             }
 
             return await SaveStatusChangeAsync(
-                () => wasPending
-                    ? _inventory.ReleaseHeldAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken)
-                    : _inventory.ReleaseBookedAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken),
+                async () =>
+                {
+                    await (wasPending
+                        ? _inventory.ReleaseHeldAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken)
+                        : _inventory.ReleaseBookedAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken));
+                    // Recorded with the cancellation itself, so a paid booking is never left unrefunded.
+                    await _context.Payments
+                        .Where(p => p.BookingId == id && p.Status == PaymentStatus.Succeeded)
+                        .ExecuteUpdateAsync(
+                            set => set.SetProperty(p => p.Status, PaymentStatus.RefundPending), cancellationToken);
+                },
                 cancellationToken);
         }
 
@@ -168,6 +195,12 @@ namespace booking.Services.Bookings
             if (found == null)
             {
                 return Result.Failure(ErrorType.NotFound, BookingNotFound(id));
+            }
+
+            // Payment confirms bookings. By hand only an admin may, for money received another way.
+            if (!actor.IsAdmin)
+            {
+                return Result.Failure(ErrorType.Forbidden, "A booking is confirmed by its payment.");
             }
 
             var confirmed = found.Confirm(_timeProvider.GetUtcNow());
@@ -349,9 +382,9 @@ namespace booking.Services.Bookings
                     || _context.HotelMembers.Any(m => m.HotelId == b.RoomType.HotelId && m.UserId == actor.UserId)),
                 cancellationToken);
 
-        // Saves the new status and moves the counters in one transaction. The booking is saved first:
+        // Saves the new status and what follows from it (counters, refunds) in one transaction. The booking is saved first:
         // its row version decides which of two competing changes may touch the counters.
-        private async Task<Result> SaveStatusChangeAsync(Func<Task> updateInventory, CancellationToken cancellationToken)
+        private async Task<Result> SaveStatusChangeAsync(Func<Task> alongWithIt, CancellationToken cancellationToken)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
             try
@@ -364,7 +397,7 @@ namespace booking.Services.Bookings
                 return ChangedByAnotherRequest();
             }
 
-            await updateInventory();
+            await alongWithIt();
             await transaction.CommitAsync(cancellationToken);
             return Result.Success();
         }

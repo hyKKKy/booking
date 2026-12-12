@@ -48,6 +48,20 @@ namespace booking.Entities
             return Result.Success();
         }
 
+        // The money has arrived. A deadline that just passed does not matter: while the booking is
+        // still pending, its room is still held.
+        public Result ConfirmPaid()
+        {
+            if (Status != Status.Pending)
+            {
+                return Refuse("Only a pending booking can be confirmed");
+            }
+
+            Status = Status.Confirmed;
+            HoldExpiresAt = null;
+            return Result.Success();
+        }
+
         public Result Cancel()
         {
             if (Status is not (Status.Pending or Status.Confirmed))
