@@ -13,8 +13,8 @@ Requests are limited per minute (fixed window). Over the limit the API answers `
 | auth | `POST /api/auth/login`, `POST /api/auth/register` (shared counter) | client IP address | 10 / min |
 | session | `POST /api/auth/refresh`, `logout`, `logout-all` (shared counter) | client IP address | 30 / min |
 | search | `GET /api/search/room-types` | client IP address | 60 / min |
-| booking, writes | create, cancel, confirm, check-in, check-out | signed-in user (IP address if not signed in) | 10 / min |
-| booking, reads | `GET /api/bookings/my`, `GET /api/bookings/{id}` | signed-in user (IP address if not signed in) | 60 / min |
+| booking, writes | create, pay, cancel, confirm, check-in, check-out | signed-in user (IP address if not signed in) | 10 / min |
+| booking, reads | `GET /api/bookings/my`, `GET /api/bookings/{id}`, its payment | signed-in user (IP address if not signed in) | 60 / min |
 | partner writes | changes to hotels, room types, rooms, prices and members | signed-in user | 30 / min |
 
 The limits come from the `RateLimiting` configuration section (`AuthPerMinute`, `SessionPerMinute`, `SearchPerMinute`,
@@ -98,19 +98,23 @@ All endpoints require a JWT. Errors are returned as `ProblemDetails`.
 
 | Method and route | Access | Success | Errors |
 |---|---|---|---|
-| `POST /api/bookings` | signed-in user | `201` + booking | `400` invalid stay, `401`, `404` unknown room type, `409` sold out |
+| `POST /api/bookings` | signed-in user | `201` + booking | `400` invalid stay, `401`, `404` unknown room type, `409` sold out or price changed |
 | `GET /api/bookings/my` | signed-in user | `200` list, newest first | `401` |
 | `GET /api/bookings/{id}` | guest, hotel member or admin | `200` | `401`, `404` |
 | `POST /api/bookings/{id}/cancel` | guest, hotel member or admin | `204` | `401`, `404`, `409` status does not allow it |
-| `POST /api/bookings/{id}/confirm` | hotel member or admin | `204` | `401`, `404`, `409` not pending or hold expired |
+| `POST /api/bookings/{id}/confirm` | admin | `204` | `401`, `403` hotel member, `404`, `409` not pending or hold expired |
 | `POST /api/bookings/{id}/check-in` | hotel member or admin | `204` | `401`, `404` unknown booking, or no such room of the booked type, `409` not confirmed, outside the stay or room occupied |
 | `POST /api/bookings/{id}/check-out` | hotel member or admin | `204` | `401`, `404`, `409` not checked in |
 
 Request body of `POST /api/bookings` (dates are `yyyy-MM-dd`):
 
 ```json
-{ "roomTypeId": "...", "checkIn": "2030-05-01", "checkOut": "2030-05-04" }
+{ "roomTypeId": "...", "checkIn": "2030-05-01", "checkOut": "2030-05-04", "expectedTotal": 300.00 }
 ```
+
+`expectedTotal` is optional: the total the guest was shown. If it no longer matches, nothing is booked and the
+`409` response also holds `"code": "booking.price_changed"` and `"currentTotal"`. The price stored is always
+the server's.
 
 Booking response:
 
@@ -124,7 +128,7 @@ Booking response:
   "status": "Pending",
   "totalPrice": 300.00,
   "createdAt": "2030-04-01T10:00:00+00:00",
-  "holdExpiresAt": "2030-04-02T10:00:00+00:00"
+  "holdExpiresAt": "2030-04-01T10:15:00+00:00"
 }
 ```
 
@@ -134,6 +138,28 @@ check-in; `holdExpiresAt` only while pending. The check-in body is `{ "roomId": 
 `PUT /api/rooms/{id}` additionally returns `409` when the room cannot leave its current type
 (see [business rules](BUSINESS_RULES.md)). `PUT /api/roomtypes/{id}` returns `409` when it loses
 a race with another edit of the same room type.
+
+## Payments
+
+| Method and route | Access | Success | Errors |
+|---|---|---|---|
+| `POST /api/bookings/{id}/payment` | guest | `200` payment (the same one when repeated) | `401`, `404`, `409` not pending |
+| `GET /api/bookings/{id}/payment` | guest, hotel member or admin | `200` | `401`, `404` |
+| `POST /api/payments/webhooks/{provider}` | the provider, by signature | `200`, also for repeats | `401` bad or old signature, `404` unknown provider or payment, `400` amount differs, `409` deliver again |
+| `POST /api/dev/bookings/{id}/pay` | guest, Development only | `204` | `401`, `404`, `409` |
+
+```json
+{ "id": "...", "bookingId": "...", "amount": 300.00, "currency": "UAH", "status": "RequiresAction", "checkoutUrl": "..." }
+```
+
+`checkoutUrl` is only given to the guest. The webhook is signed with the `X-Signature` header,
+`t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.body">`, keyed by `Payments:WebhookSecret`:
+
+```json
+{ "id": "evt_1", "type": "payment.succeeded", "paymentId": "...", "amount": 300.00, "currency": "UAH" }
+```
+
+The development endpoint stands in for the provider: it delivers a successful payment of the booking.
 
 ## Hotels and partners
 

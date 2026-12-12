@@ -36,8 +36,19 @@
 
 ## Holds
 
-- A `Pending` booking holds its room for 24 hours (`Bookings:HoldMinutes`). After the deadline it cannot be
-  confirmed, and within half a minute it becomes `Expired` and the room is free again.
+- A `Pending` booking holds its room for 15 minutes (`Bookings:HoldMinutes`). Within half a minute after the
+  deadline it becomes `Expired` and the room is free again. An admin cannot confirm it past the deadline.
+
+## Payments
+
+- Only the guest starts a payment, for a `Pending` booking. The amount is the booking's total. A booking has one
+  payment; a declined card is retried on it until the hold expires.
+- A signed event of the provider confirms the booking. It counts while the booking is still `Pending`.
+- Payment statuses: `RequiresAction`, `Succeeded`, `RefundPending`, `Refunded`.
+- The full amount is refunded when a paid booking is cancelled (by anyone), and when a payment arrives for a
+  booking that is cancelled, expired or already confirmed by an admin. There are no cancellation fees yet.
+- Refunds are sent within half a minute and repeated until the provider accepts them.
+- All prices are in one currency (`Payments:Currency`, `UAH`).
 
 ## Search
 
@@ -52,7 +63,7 @@
 | From | To | Who |
 |---|---|---|
 | (new) | `Pending` | any signed-in user |
-| `Pending` | `Confirmed` | the hotel's members or an admin, before the hold deadline |
+| `Pending` | `Confirmed` | the payment provider's event, or an admin before the hold deadline |
 | `Pending` | `Expired` | the system, at the hold deadline |
 | `Pending`, `Confirmed` | `Cancelled` | the guest who booked, the hotel's members or an admin |
 | `Confirmed` | `CheckedIn` | the hotel's members or an admin, on a day of the stay |
@@ -62,7 +73,7 @@
 
 - Check-in assigns a room of the booked type. A room holds one checked-in booking at a time.
 - Check-in is possible from the check-in date to the last night.
-- Checking out early frees the nights from today on. The stored price does not change (refunds are planned).
+- Checking out early frees the nights from today on. The stored price does not change and nothing is refunded.
 A user who asks for another user's booking is told it does not exist.
 
 ## Changing a room's type

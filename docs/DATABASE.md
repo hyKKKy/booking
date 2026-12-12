@@ -15,6 +15,8 @@ environment variable; it is not stored in the repository.
 | `Rooms` | belong to a room type |
 | `PriceOverrides` | unique `(RoomTypeId, Date)`; `Date` is `date` |
 | `Bookings` | `CheckIn`/`CheckOut` are `date`, `CreatedAt` is `timestamptz`, `Status` is text, `TotalPrice` is `numeric(18,2)`; index on `(RoomTypeId, CheckIn, CheckOut)`; `HoldExpiresAt` indexed for pending rows; unique `RoomId` among `CheckedIn` rows |
+| `Payments` | unique `BookingId` and `(Provider, ProviderPaymentId)`; `Amount` is `numeric(18,2)`; `Status` is text; `xmin` |
+| `WebhookEvents` | key `(Provider, EventId)`: processed provider events |
 | `InventoryDays` | key `(RoomTypeId, Date)`; `Total`, `Booked`, `Held`; `CHECK (Booked + Held <= Total)`, none negative |
 
 Deleting a hotel removes its room types, rooms and price overrides, unless a booking exists:
