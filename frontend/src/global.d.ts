@@ -1,0 +1,26 @@
+import type { routing } from '@/i18n/routing';
+
+import type account from '../messages/en/account.json';
+import type auth from '../messages/en/auth.json';
+import type checkout from '../messages/en/checkout.json';
+import type common from '../messages/en/common.json';
+import type errors from '../messages/en/errors.json';
+import type home from '../messages/en/home.json';
+import type property from '../messages/en/property.json';
+import type search from '../messages/en/search.json';
+
+declare module 'next-intl' {
+  interface AppConfig {
+    Locale: (typeof routing.locales)[number];
+    Messages: {
+      account: typeof account;
+      auth: typeof auth;
+      checkout: typeof checkout;
+      common: typeof common;
+      errors: typeof errors;
+      home: typeof home;
+      property: typeof property;
+      search: typeof search;
+    };
+  }
+}

@@ -16,6 +16,7 @@ A hotel booking system with dynamic pricing. Portfolio project built with C# / A
 ## Tech stack
 
 - ASP.NET Core Web API (.NET 10), EF Core
+- Web: Next.js 16, TypeScript, Tailwind CSS v4
 - Database: PostgreSQL 17 (Npgsql), started with Docker Compose — see [docs/DATABASE.md](docs/DATABASE.md)
 - JWT + BCrypt, OpenAPI + Swagger UI
 
@@ -23,7 +24,7 @@ A hotel booking system with dynamic pricing. Portfolio project built with C# / A
 
 ```
 backend/                 backend: BookingPlatform.sln, src/booking — Web API
-frontend/                client application (planned)
+frontend/                web application (Next.js), see frontend/README.md
 infrastructure/          Docker and database scripts
 docs/                    PRD, architecture, database, API, business rules, security, testing, roadmap
 docker-compose.yml       local infrastructure
@@ -47,6 +48,10 @@ Use the port from `POSTGRES_PORT` if you changed it. The connection string can a
 The API refuses to start without it.
 
 Swagger UI is available at the URL from `Properties/launchSettings.json`.
+
+## Running the web application
+
+See [frontend/README.md](frontend/README.md).
 
 ## Tests
 

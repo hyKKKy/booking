@@ -1,0 +1,13 @@
+{
+  "unknown": "Something went wrong. Try again.",
+  "unavailable": "The service is not responding. Try again in a minute.",
+  "rateLimited": "Too many requests. Wait a minute and try again.",
+  "invalidCredentials": "Wrong email or password",
+  "emailTaken": "An account with this email already exists",
+  "soldOut": "This room is no longer available for these dates",
+  "priceChanged": "The price has changed. Check the new total and confirm again.",
+  "invalidStay": "These dates can no longer be booked",
+  "notFound": "Not found",
+  "cannotCancel": "This booking can no longer be cancelled",
+  "cannotPay": "This booking can no longer be paid"
+}

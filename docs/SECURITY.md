@@ -16,6 +16,12 @@ Registration refuses well-known passwords (ignoring case), using a list embedded
 password is sent to another service. Refresh tokens are stored as hashes only. The client is
 expected to keep them out of reach of page scripts (an HttpOnly cookie set by the web app's server side).
 
+## Web application (implemented)
+
+Tokens live only in `HttpOnly` cookies and are used by the Next.js server; the browser never calls the API.
+The return path after sign-in must be a path inside the application. Responses carry a Content Security
+Policy, `nosniff` and a referrer policy. See `adr/0005-web-app-backend-for-frontend.md`.
+
 ## Rate limiting (implemented)
 
 Fixed one-minute windows, in memory, per application instance. Limits and counters are listed in

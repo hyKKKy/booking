@@ -1,0 +1,16 @@
+{
+  "appName": "BooKing",
+  "tagline": "Житло, гідне короля",
+  "nav": { "main": "Головне меню", "stays": "Житло", "myBookings": "Мої бронювання", "signIn": "Увійти", "signOut": "Вийти", "language": "Мова" },
+  "home": "BooKing — на головну",
+  "footer": "© {year} BooKing · портфоліо-проєкт",
+  "loading": "Завантаження…",
+  "retry": "Спробувати ще раз",
+  "back": "На головну",
+  "notFound": "Такої сторінки не існує",
+  "somethingWrong": "Щось пішло не так",
+  "nights": "{count, plural, one {# ніч} few {# ночі} many {# ночей} other {# ночі}}",
+  "guests": "{count, plural, one {# гість} few {# гості} many {# гостей} other {# гостя}}",
+  "forStay": "за {count, plural, one {# ніч} few {# ночі} many {# ночей} other {# ночі}}",
+  "pagination": { "label": "Сторінки", "previous": "Назад", "next": "Далі" }
+}

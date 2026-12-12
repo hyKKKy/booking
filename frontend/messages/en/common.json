@@ -1,0 +1,16 @@
+{
+  "appName": "BooKing",
+  "tagline": "Hotels and apartments, booked like royalty",
+  "nav": { "main": "Main menu", "stays": "Stays", "myBookings": "My bookings", "signIn": "Sign in", "signOut": "Sign out", "language": "Language" },
+  "home": "BooKing — home",
+  "footer": "© {year} BooKing · portfolio project",
+  "loading": "Loading…",
+  "retry": "Try again",
+  "back": "Back to home",
+  "notFound": "This page does not exist",
+  "somethingWrong": "Something went wrong",
+  "nights": "{count, plural, one {# night} other {# nights}}",
+  "guests": "{count, plural, one {# guest} other {# guests}}",
+  "forStay": "for {count, plural, one {# night} other {# nights}}",
+  "pagination": { "label": "Pages", "previous": "Back", "next": "Next" }
+}
