@@ -10,7 +10,20 @@ export type ErrorKey =
   | 'invalidStay'
   | 'notFound'
   | 'cannotCancel'
-  | 'cannotPay';
+  | 'cannotPay'
+  | 'tooManyPending'
+  | 'duplicateName'
+  | 'duplicateRoom'
+  | 'roomConflict'
+  | 'invalidRange'
+  | 'ownersOnly'
+  | 'userNotFound'
+  | 'alreadyMember'
+  | 'lastOwner'
+  | 'cannotCheckIn'
+  | 'cannotCheckOut'
+  | 'cannotConfirm'
+  | 'alreadyDecided';
 
 export class ApiError extends Error {
   constructor(public readonly status: number) {
