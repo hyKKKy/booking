@@ -51,7 +51,7 @@ namespace booking.IntegrationTests
             var unknownBooking = await CheckInAsync(admin, Guid.NewGuid(), room.RoomIds[0]);
             var tooEarly = await CheckInAsync(admin, later.Id, other.RoomIds[0]);
 
-            Assert.Equal(HttpStatusCode.BadRequest, otherType.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, otherType.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, unknownRoom.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, unknownBooking.StatusCode);
             Assert.Equal(HttpStatusCode.Conflict, tooEarly.StatusCode);

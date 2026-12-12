@@ -51,9 +51,7 @@ namespace booking.Services.Bookings
             }
 
             // A hotel that is not active is reported like a missing one.
-            bool roomTypeExists = await _context.RoomTypes
-                .AnyAsync(rt => rt.Id == dto.RoomTypeId && rt.Hotel.Status == HotelStatus.Active, cancellationToken);
-            if (!roomTypeExists)
+            if (!await IsBookableAsync(dto.RoomTypeId, cancellationToken))
             {
                 return Result<BookingDto>.Failure(ErrorType.NotFound, $"RoomType with ID {dto.RoomTypeId} not found.");
             }
@@ -63,6 +61,18 @@ namespace booking.Services.Bookings
             // The counters and the booking are committed together, or not at all.
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
             await _inventory.LockRoomTypeForBookingAsync(dto.RoomTypeId, cancellationToken);
+
+            // Checked again under a lock on the hotel: a suspension that is being saved right now
+            // is waited for, and then no booking is made.
+            await _context.Database.ExecuteSqlAsync(
+                $"""
+                SELECT 1 FROM "Hotels" h JOIN "RoomTypes" rt ON rt."HotelId" = h."Id"
+                WHERE rt."Id" = {dto.RoomTypeId} FOR SHARE OF h
+                """, cancellationToken);
+            if (!await IsBookableAsync(dto.RoomTypeId, cancellationToken))
+            {
+                return Result<BookingDto>.Failure(ErrorType.NotFound, $"RoomType with ID {dto.RoomTypeId} not found.");
+            }
 
             if (!await _inventory.TryHoldAsync(dto.RoomTypeId, dto.CheckIn, dto.CheckOut, cancellationToken))
             {
@@ -93,6 +103,10 @@ namespace booking.Services.Bookings
 
             return Result<BookingDto>.Success(ToDto(newBooking));
         }
+
+        private Task<bool> IsBookableAsync(Guid roomTypeId, CancellationToken cancellationToken) =>
+            _context.RoomTypes.AnyAsync(
+                rt => rt.Id == roomTypeId && rt.Hotel.Status == HotelStatus.Active, cancellationToken);
 
         public async Task<PagedResult<BookingDto>> GetForUserAsync(Guid userId, PageQuery paging, CancellationToken cancellationToken)
         {
@@ -179,18 +193,12 @@ namespace booking.Services.Bookings
             // The room cannot be moved to another type while this transaction is open.
             await _inventory.LockRoomTypeForBookingAsync(found.RoomTypeId, cancellationToken);
 
-            var roomTypeOfRoom = await _context.Rooms
-                .Where(r => r.Id == roomId)
-                .Select(r => (Guid?)r.RoomTypeId)
-                .FirstOrDefaultAsync(cancellationToken);
-            if (roomTypeOfRoom == null)
+            // One answer for "no such room" and "not of this type", so other hotels' ids cannot be probed.
+            bool fits = await _context.Rooms
+                .AnyAsync(r => r.Id == roomId && r.RoomTypeId == found.RoomTypeId, cancellationToken);
+            if (!fits)
             {
-                return Result.Failure(ErrorType.NotFound, $"Room with ID {roomId} not found.");
-            }
-
-            if (roomTypeOfRoom != found.RoomTypeId)
-            {
-                return Result.Failure(ErrorType.Validation, "The room is not of the booked room type.");
+                return Result.Failure(ErrorType.NotFound, $"The booked room type has no room with ID {roomId}.");
             }
 
             var checkedIn = found.CheckInTo(roomId, StayRules.Today(_timeProvider));

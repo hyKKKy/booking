@@ -130,7 +130,6 @@ namespace booking.Controllers
         [HttpPost("{id:guid}/check-in")]
         [EnableRateLimiting(RateLimitPolicies.BookingWrite)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]

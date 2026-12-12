@@ -44,6 +44,29 @@ namespace booking.IntegrationTests
         }
 
         [Fact]
+        public async Task SuspendAndBookingAtTheSameMoment_NeverLeaveABookingMadeAfterTheSuspension()
+        {
+            var admin = Fixture.CreateClientFor(await Data.AddAdminAsync());
+            var guest = Fixture.CreateClientFor(await Data.AddUserAsync());
+
+            for (var round = 0; round < 10; round++)
+            {
+                var room = await Data.AddRoomTypeAsync();
+                var checkIn = Today.AddDays(5);
+
+                var results = await RunInParallelAsync<HttpStatusCode>(
+                [
+                    async () => (await admin.PostAsync($"/api/hotels/{room.HotelId}/suspend", null, Ct)).StatusCode,
+                    async () => (await PostBookingAsync(guest, room.Id, checkIn, checkIn.AddDays(1))).StatusCode
+                ]);
+
+                // Either the booking was first, or it is refused; never an error such as a deadlock.
+                Assert.Equal(HttpStatusCode.NoContent, results[0]);
+                Assert.Contains(results[1], new[] { HttpStatusCode.Created, HttpStatusCode.NotFound });
+            }
+        }
+
+        [Fact]
         public async Task Admin_SeesPendingHotelsAndApprovesThem()
         {
             var room = await Data.AddRoomTypeAsync();
