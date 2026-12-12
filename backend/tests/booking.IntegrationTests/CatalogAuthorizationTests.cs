@@ -2,17 +2,21 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using booking.IntegrationTests.Infrastructure;
+using booking.Entities.Enums;
 
 namespace booking.IntegrationTests
 {
     // Authorization matrix of the catalog and auth endpoints.
-    // Reading hotels and room types is public; everything that changes them, and all rooms, is admin only.
+    // Reading hotels and room types is public. Changing them, and everything about rooms, is for the hotel's
+    // members and admins; to anyone else the hotel's things do not exist.
     public class CatalogAuthorizationTests(ApiFixture fixture) : IntegrationTestBase(fixture)
     {
         public enum Caller
         {
             Anonymous,
             RegularUser,
+            Owner,
+            Manager,
             Admin
         }
 
@@ -20,7 +24,7 @@ namespace booking.IntegrationTests
         private const HttpStatusCode Created = HttpStatusCode.Created;
         private const HttpStatusCode NoContent = HttpStatusCode.NoContent;
         private const HttpStatusCode Unauthorized = HttpStatusCode.Unauthorized;
-        private const HttpStatusCode Forbidden = HttpStatusCode.Forbidden;
+        private const HttpStatusCode NotFound = HttpStatusCode.NotFound;
 
         // Placeholders in the path and body are replaced with ids of seeded data.
         private const string NewHotel = """{"name":"New Hotel","address":"Main street 2","city":"Kyiv"}""";
@@ -29,24 +33,26 @@ namespace booking.IntegrationTests
         private const string NewRoom = """{"number":"N1","roomTypeId":"{roomTypeId}"}""";
         private const string UpdatedRoom = """{"number":"P1","roomTypeId":"{roomTypeId}"}""";
 
-        private static (string Method, string Path, string? Body, HttpStatusCode Anonymous, HttpStatusCode User, HttpStatusCode Admin)[] Endpoints =>
+        // Member is the status for the hotel's owner and for its manager alike.
+        private static (string Method, string Path, string? Body, HttpStatusCode Anonymous, HttpStatusCode User, HttpStatusCode Member, HttpStatusCode Admin)[] Endpoints =>
         [
-            ("GET", "/api/hotels", null, Ok, Ok, Ok),
-            ("GET", "/api/hotels/{hotelId}", null, Ok, Ok, Ok),
-            ("POST", "/api/hotels", NewHotel, Unauthorized, Forbidden, Created),
-            ("PUT", "/api/hotels/{hotelId}", NewHotel, Unauthorized, Forbidden, NoContent),
+            ("GET", "/api/hotels", null, Ok, Ok, Ok, Ok),
+            ("GET", "/api/hotels/{hotelId}", null, Ok, Ok, Ok, Ok),
+            ("GET", "/api/hotels/my", null, Unauthorized, Ok, Ok, Ok),
+            ("POST", "/api/hotels", NewHotel, Unauthorized, Created, Created, Created),
+            ("PUT", "/api/hotels/{hotelId}", NewHotel, Unauthorized, NotFound, NoContent, NoContent),
 
-            ("GET", "/api/roomtypes", null, Ok, Ok, Ok),
-            ("GET", "/api/roomtypes/{roomTypeId}", null, Ok, Ok, Ok),
-            ("POST", "/api/roomtypes", NewRoomType, Unauthorized, Forbidden, Created),
-            ("PUT", "/api/roomtypes/{roomTypeId}", UpdatedRoomType, Unauthorized, Forbidden, NoContent),
+            ("GET", "/api/roomtypes", null, Ok, Ok, Ok, Ok),
+            ("GET", "/api/roomtypes/{roomTypeId}", null, Ok, Ok, Ok, Ok),
+            ("POST", "/api/roomtypes", NewRoomType, Unauthorized, NotFound, Created, Created),
+            ("PUT", "/api/roomtypes/{roomTypeId}", UpdatedRoomType, Unauthorized, NotFound, NoContent, NoContent),
 
-            ("GET", "/api/rooms", null, Unauthorized, Forbidden, Ok),
-            ("GET", "/api/rooms/{roomId}", null, Unauthorized, Forbidden, Ok),
-            ("POST", "/api/rooms", NewRoom, Unauthorized, Forbidden, Created),
-            ("PUT", "/api/rooms/{roomId}", UpdatedRoom, Unauthorized, Forbidden, NoContent),
+            ("GET", "/api/rooms", null, Unauthorized, Ok, Ok, Ok),
+            ("GET", "/api/rooms/{roomId}", null, Unauthorized, NotFound, Ok, Ok),
+            ("POST", "/api/rooms", NewRoom, Unauthorized, NotFound, Created, Created),
+            ("PUT", "/api/rooms/{roomId}", UpdatedRoom, Unauthorized, NotFound, NoContent, NoContent),
 
-            ("GET", "/api/auth/me", null, Unauthorized, Ok, Ok),
+            ("GET", "/api/auth/me", null, Unauthorized, Ok, Ok, Ok),
         ];
 
         public static TheoryData<string, string, string?, Caller, HttpStatusCode> Matrix
@@ -54,10 +60,12 @@ namespace booking.IntegrationTests
             get
             {
                 var data = new TheoryData<string, string, string?, Caller, HttpStatusCode>();
-                foreach (var (method, path, body, anonymous, user, admin) in Endpoints)
+                foreach (var (method, path, body, anonymous, user, member, admin) in Endpoints)
                 {
                     data.Add(method, path, body, Caller.Anonymous, anonymous);
                     data.Add(method, path, body, Caller.RegularUser, user);
+                    data.Add(method, path, body, Caller.Owner, member);
+                    data.Add(method, path, body, Caller.Manager, member);
                     data.Add(method, path, body, Caller.Admin, admin);
                 }
 
@@ -73,11 +81,17 @@ namespace booking.IntegrationTests
             var room = await Data.AddRoomTypeAsync();
             var user = await Data.AddUserAsync();
             var admin = await Data.AddAdminAsync();
+            if (caller is Caller.Owner or Caller.Manager)
+            {
+                await Data.AddMemberAsync(
+                    room.HotelId, user, caller == Caller.Owner ? MemberRole.Owner : MemberRole.Manager);
+            }
+
             var client = caller switch
             {
                 Caller.Anonymous => Fixture.CreateAnonymousClient(),
-                Caller.RegularUser => Fixture.CreateClientFor(user),
-                _ => Fixture.CreateClientFor(admin)
+                Caller.Admin => Fixture.CreateClientFor(admin),
+                _ => Fixture.CreateClientFor(user)
             };
 
             string Fill(string text) => text
@@ -109,9 +123,9 @@ namespace booking.IntegrationTests
                 await context.SaveChangesAsync(Ct);
             });
 
-            var response = await client.GetAsync("/api/rooms", Ct);
+            var response = await client.PostAsync($"/api/hotels/{await Data.AddHotelAsync()}/suspend", null, Ct);
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         }
     }
 }

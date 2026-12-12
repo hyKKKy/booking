@@ -6,6 +6,8 @@ using booking.Entities;
 using Microsoft.EntityFrameworkCore;
 using booking.DTOs.Rooms;
 using booking.Services.Rooms;
+using booking.Infrastructure;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace booking.Controllers
 {
@@ -34,10 +36,17 @@ namespace booking.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize]
+        [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
         public async Task<IActionResult> CreateRoom(CreateRoomDto dto, CancellationToken cancellationToken)
         {
-            var result = await _roomService.CreateAsync(dto, cancellationToken);
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            var result = await _roomService.CreateAsync(dto, actor, cancellationToken);
             if (!result.IsSuccess)
             {
                 return this.ToProblem(result.Error!);
@@ -47,11 +56,17 @@ namespace booking.Controllers
         }
 
         [HttpGet]
-        [Authorize(Roles = "Admin")]
+        [Authorize]
         public async Task<IActionResult> GetRooms(
             [FromQuery] Guid? hotelId, [FromQuery] Guid? roomTypeId, [FromQuery] PageQuery paging, CancellationToken cancellationToken)
         {
-            IQueryable<Room> query = _context.Rooms;
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            IQueryable<Room> query = _context.Rooms.ManagedBy(_context, actor);
 
             if (hotelId.HasValue)
             {
@@ -78,10 +93,16 @@ namespace booking.Controllers
         }
 
         [HttpGet("{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize]
         public async Task<IActionResult> GetRoom(Guid id)
         {
-            var room = await _context.Rooms.FindAsync(id);
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            var room = await _context.Rooms.ManagedBy(_context, actor).FirstOrDefaultAsync(r => r.Id == id);
             if (room == null)
             {
                 return NotFound();
@@ -90,10 +111,17 @@ namespace booking.Controllers
         }
 
         [HttpPut("{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize]
+        [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
         public async Task<IActionResult> UpdateRoom(Guid id, UpdateRoomDto dto, CancellationToken cancellationToken)
         {
-            var result = await _roomService.UpdateAsync(id, dto, cancellationToken);
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            var result = await _roomService.UpdateAsync(id, dto, actor, cancellationToken);
             if (!result.IsSuccess)
             {
                 return this.ToProblem(result.Error!);

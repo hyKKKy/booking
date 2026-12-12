@@ -17,6 +17,7 @@
 - Rate limiting and global exception handling
 - ASP.NET Core Identity, 15-minute access tokens, rotating refresh tokens with reuse detection, account lockout
 - Per-night inventory with a database constraint, expiring holds, check-in with room assignment, check-out
+- Partners: hotel owners and managers, moderation of new hotels, prices by date
 
 ## Next
 

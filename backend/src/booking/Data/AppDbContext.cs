@@ -19,6 +19,7 @@ namespace booking.Data
         public DbSet<RoomType> RoomTypes => Set<RoomType>();
         public DbSet<PriceOverride> PriceOverrides => Set<PriceOverride>();
         public DbSet<InventoryDay> InventoryDays => Set<InventoryDay>();
+        public DbSet<HotelMember> HotelMembers => Set<HotelMember>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -31,6 +32,15 @@ namespace booking.Data
                 hotel.Property(h => h.Address).HasMaxLength(HotelLimits.AddressMax);
                 hotel.Property(h => h.City).HasMaxLength(HotelLimits.CityMax);
                 hotel.Property(h => h.Description).HasMaxLength(HotelLimits.DescriptionMax);
+                hotel.Property(h => h.Status).HasConversion<string>().HasMaxLength(20);
+            });
+            modelBuilder.Entity<HotelMember>(member =>
+            {
+                member.HasKey(m => new { m.HotelId, m.UserId });
+                member.HasIndex(m => m.UserId);
+                member.Property(m => m.Role).HasConversion<string>().HasMaxLength(20);
+                member.HasOne(m => m.Hotel).WithMany().HasForeignKey(m => m.HotelId).OnDelete(DeleteBehavior.Cascade);
+                member.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<RoomType>(roomType =>
             {

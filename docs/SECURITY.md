@@ -1,6 +1,12 @@
 # Security
 
-> Partly filled in. Authentication, roles and resource ownership checks are still to be described here.
+> Partly filled in.
+
+## Authorization (implemented)
+
+Rights on a hotel come from membership in it (owner or manager), checked on the loaded resource on every request;
+foreign resources answer `404`. Admins are a global role carried in the access token. See
+`adr/0003-partners-and-resource-authorization.md`.
 
 ## Accounts and sessions (implemented)
 
@@ -22,6 +28,14 @@ Known limitations (planned work):
   who knows an email can lock that account for 15 minutes.
 - The common-password list is a fixed top list, not a full breach database, and does not catch passwords built
   from the user's name or email.
+- Anyone signed in can add hotels (hidden until reviewed, at most 5 waiting). Room types, rooms and price rows per
+  hotel are bounded only by the write limit.
+- The description, room type names and room type descriptions of an approved hotel change without a new review.
+- A suspended hotel's members keep managing it, including its guests' names and emails.
+- A guest does not confirm the price: a change between search and booking is applied silently.
+- An owner can add any registered user by email without that user accepting, and learns whether an email is
+  registered and the user's name. An invitation the user accepts would close this.
+- No audit trail of who confirmed, cancelled or changed what.
 - No email confirmation, password reset or password change yet. Logging out does not cancel an access
   token that was already issued (at most 15 minutes).
 - **Shared addresses share a counter.** Behind a reverse proxy, a Unix socket, or carrier NAT many users

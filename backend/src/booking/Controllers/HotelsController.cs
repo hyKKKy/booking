@@ -5,6 +5,9 @@ using booking.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using booking.DTOs.Hotels;
+using booking.Entities.Enums;
+using booking.Infrastructure;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace booking.Controllers
 {
@@ -27,14 +30,22 @@ namespace booking.Controllers
                 Name = hotel.Name,
                 Address = hotel.Address,
                 City = hotel.City,
-                Description = hotel.Description
+                Description = hotel.Description,
+                Status = hotel.Status
             };
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize]
+        [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
         public async Task<IActionResult> CreateHotel(CreateHotelDto dto)
         {
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
             Hotel hotel = new Hotel
             {
                 Name = dto.Name,
@@ -43,8 +54,32 @@ namespace booking.Controllers
                 Description = dto.Description
             };
 
+            // One transaction with the partner's row locked, so parallel requests cannot pass the limit together.
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            if (!actor.IsAdmin)
+            {
+                await _context.Database.ExecuteSqlAsync(
+                    $"""SELECT 1 FROM "Users" WHERE "Id" = {actor.UserId} FOR NO KEY UPDATE""");
+                int pending = await _context.HotelMembers.CountAsync(m => m.UserId == actor.UserId
+                    && m.Role == MemberRole.Owner && m.Hotel.Status == HotelStatus.PendingReview);
+                if (pending >= HotelLimits.PendingPerOwnerMax)
+                {
+                    return Problem(
+                        detail: $"You already have {HotelLimits.PendingPerOwnerMax} hotels waiting for review.",
+                        statusCode: StatusCodes.Status409Conflict);
+                }
+            }
+
             _context.Hotels.Add(hotel);
+            // A partner's hotel waits for review and belongs to them; an admin's is published at once.
+            if (!actor.IsAdmin)
+            {
+                hotel.Status = HotelStatus.PendingReview;
+                _context.HotelMembers.Add(new HotelMember { Hotel = hotel, UserId = actor.UserId, Role = MemberRole.Owner });
+            }
+
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             var hotelDto = ToDto(hotel);
 
@@ -52,9 +87,41 @@ namespace booking.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetHotels([FromQuery] PageQuery paging, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetHotels(
+            [FromQuery] HotelStatus? status, [FromQuery] PageQuery paging, CancellationToken cancellationToken)
         {
+            IQueryable<Hotel> query = _context.Hotels;
+            if (!User.IsInRole("Admin"))
+            {
+                query = query.Where(h => h.Status == HotelStatus.Active);
+            }
+
+            // For an admin's moderation queue; for others it only narrows the active hotels.
+            if (status.HasValue)
+            {
+                query = query.Where(h => h.Status == status.Value);
+            }
+
+            var page = await query
+                .OrderBy(h => h.Name)
+                .ThenBy(h => h.Id)
+                .ToPagedAsync(paging, cancellationToken);
+            return this.PagedOk(new PagedResult<HotelDto>(page.Items.Select(ToDto).ToList(), page.TotalCount));
+        }
+
+        [HttpGet("my")]
+        [Authorize]
+        public async Task<IActionResult> GetMyHotels([FromQuery] PageQuery paging, CancellationToken cancellationToken)
+        {
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            // Memberships only, also for an admin: this is "mine", not "everything I may touch".
             var page = await _context.Hotels
+                .ManagedBy(_context, actor with { IsAdmin = false })
                 .OrderBy(h => h.Name)
                 .ThenBy(h => h.Id)
                 .ToPagedAsync(paging, cancellationToken);
@@ -62,10 +129,12 @@ namespace booking.Controllers
         }
 
         [HttpGet("{id:guid}")]
-        public async Task<IActionResult> GetHotel(Guid id)
+        public async Task<IActionResult> GetHotel(Guid id, CancellationToken cancellationToken)
         {
-            var hotel = await _context.Hotels.FindAsync(id);
-            if (hotel == null)
+            var hotel = await _context.Hotels.FindAsync([id], cancellationToken);
+            var actor = this.GetActor();
+            if (hotel == null || (hotel.Status != HotelStatus.Active
+                && (actor == null || !await _context.CanManageAsync(id, actor, cancellationToken))))
             {
                 return NotFound();
             }
@@ -74,19 +143,61 @@ namespace booking.Controllers
         }
 
         [HttpPut("{id:guid}")]
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> UpdateHotel(Guid id, UpdateHotelDto dto)
+        [Authorize]
+        [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
+        public async Task<IActionResult> UpdateHotel(Guid id, UpdateHotelDto dto, CancellationToken cancellationToken)
         {
-            var hotel = await _context.Hotels.FindAsync(id);
-            if (hotel == null)
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            var hotel = await _context.Hotels.FindAsync([id], cancellationToken);
+            if (hotel == null || !await _context.CanManageAsync(id, actor, cancellationToken))
             {
                 return NotFound();
             }
+            // The name and place are what the public trusts after the review.
+            if (!actor.IsAdmin && (hotel.Name != dto.Name || hotel.Address != dto.Address || hotel.City != dto.City))
+            {
+                hotel.ReturnToReview();
+            }
+
             hotel.Name = dto.Name;
             hotel.Address = dto.Address;
             hotel.City = dto.City;
             hotel.Description = dto.Description;
             await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [HttpPost("{id:guid}/approve")]
+        [Authorize(Roles = "Admin")]
+        public Task<IActionResult> Approve(Guid id, CancellationToken cancellationToken) =>
+            ModerateAsync(id, hotel => hotel.Approve(), cancellationToken);
+
+        [HttpPost("{id:guid}/suspend")]
+        [Authorize(Roles = "Admin")]
+        public Task<IActionResult> Suspend(Guid id, CancellationToken cancellationToken) =>
+            ModerateAsync(id, hotel => hotel.Suspend(), cancellationToken);
+
+        private async Task<IActionResult> ModerateAsync(
+            Guid id, Func<Hotel, Result> decide, CancellationToken cancellationToken)
+        {
+            var hotel = await _context.Hotels.FindAsync([id], cancellationToken);
+            if (hotel == null)
+            {
+                return NotFound();
+            }
+
+            var decided = decide(hotel);
+            if (!decided.IsSuccess)
+            {
+                return this.ToProblem(decided.Error!);
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
             return NoContent();
         }
     }

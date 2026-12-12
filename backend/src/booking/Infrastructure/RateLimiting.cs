@@ -30,6 +30,9 @@ namespace booking.Infrastructure
 
         [Range(1, 1_000_000)]
         public int BookingReadPerMinute { get; set; } = 60;
+
+        [Range(1, 1_000_000)]
+        public int PartnerWritePerMinute { get; set; } = 30;
     }
 
     public static class RateLimitPolicies
@@ -39,6 +42,7 @@ namespace booking.Infrastructure
         public const string Search = "search";
         public const string BookingWrite = "booking-write";
         public const string BookingRead = "booking-read";
+        public const string PartnerWrite = "partner-write";
     }
 
     public static class RateLimitingExtensions
@@ -72,6 +76,10 @@ namespace booking.Infrastructure
 
                 options.AddPolicy(RateLimitPolicies.BookingRead, context =>
                     FixedWindow($"booking-read:{UserOrClient(context)}", Limits(context).BookingReadPerMinute));
+
+                // Changes to hotels, rooms, prices and members, per signed-in user.
+                options.AddPolicy(RateLimitPolicies.PartnerWrite, context =>
+                    FixedWindow($"partner-write:{UserOrClient(context)}", Limits(context).PartnerWritePerMinute));
 
                 options.OnRejected = async (context, cancellationToken) =>
                 {

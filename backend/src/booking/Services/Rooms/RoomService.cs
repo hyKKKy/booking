@@ -24,11 +24,11 @@ namespace booking.Services.Rooms
             _timeProvider = timeProvider;
         }
 
-        public async Task<Result<RoomDto>> CreateAsync(CreateRoomDto dto, CancellationToken cancellationToken)
+        public async Task<Result<RoomDto>> CreateAsync(CreateRoomDto dto, Actor actor, CancellationToken cancellationToken)
         {
             var roomType = await _context.RoomTypes
                 .FirstOrDefaultAsync(rt => rt.Id == dto.RoomTypeId, cancellationToken);
-            if (roomType == null)
+            if (roomType == null || !await _context.CanManageAsync(roomType.HotelId, actor, cancellationToken))
             {
                 return Result<RoomDto>.Failure(ErrorType.NotFound, $"RoomType with ID {dto.RoomTypeId} not found.");
             }
@@ -58,19 +58,20 @@ namespace booking.Services.Rooms
             return Result<RoomDto>.Success(new RoomDto { Id = room.Id, Number = room.Number, RoomTypeId = room.RoomTypeId });
         }
 
-        public async Task<Result> UpdateAsync(Guid id, UpdateRoomDto dto, CancellationToken cancellationToken)
+        public async Task<Result> UpdateAsync(Guid id, UpdateRoomDto dto, Actor actor, CancellationToken cancellationToken)
         {
             var room = await _context.Rooms
                 .Include(r => r.RoomType)
                 .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
-            if (room == null)
+            if (room == null || !await _context.CanManageAsync(room.RoomType.HotelId, actor, cancellationToken))
             {
                 return Result.Failure(ErrorType.NotFound, $"Room with ID {id} not found.");
             }
 
             var target = await _context.RoomTypes
                 .FirstOrDefaultAsync(rt => rt.Id == dto.RoomTypeId, cancellationToken);
-            if (target == null)
+            // Another hotel's type is "not found" unless the caller manages that hotel too.
+            if (target == null || !await _context.CanManageAsync(target.HotelId, actor, cancellationToken))
             {
                 return Result.Failure(ErrorType.NotFound, $"RoomType with ID {dto.RoomTypeId} not found.");
             }

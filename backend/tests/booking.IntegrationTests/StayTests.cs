@@ -51,7 +51,7 @@ namespace booking.IntegrationTests
             var unknownBooking = await CheckInAsync(admin, Guid.NewGuid(), room.RoomIds[0]);
             var tooEarly = await CheckInAsync(admin, later.Id, other.RoomIds[0]);
 
-            Assert.Equal(HttpStatusCode.BadRequest, otherType.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, otherType.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, unknownRoom.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, unknownBooking.StatusCode);
             Assert.Equal(HttpStatusCode.Conflict, tooEarly.StatusCode);
@@ -119,7 +119,7 @@ namespace booking.IntegrationTests
         }
 
         [Fact]
-        public async Task CheckInAndCheckOut_AreForAdminsOnly()
+        public async Task CheckInAndCheckOut_AreNotForTheGuest()
         {
             var owner = await Data.AddUserAsync();
             var room = await Data.AddRoomTypeAsync();
@@ -128,9 +128,9 @@ namespace booking.IntegrationTests
             var guest = Fixture.CreateClientFor(owner);
 
             Assert.Equal(HttpStatusCode.Unauthorized, (await CheckInAsync(anonymous, booking.Id, room.RoomIds[0])).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await CheckInAsync(guest, booking.Id, room.RoomIds[0])).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await CheckInAsync(guest, booking.Id, room.RoomIds[0])).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await CheckOutAsync(anonymous, booking.Id)).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await CheckOutAsync(guest, booking.Id)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await CheckOutAsync(guest, booking.Id)).StatusCode);
         }
     }
 }

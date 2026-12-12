@@ -44,6 +44,13 @@ namespace booking.IntegrationTests.Infrastructure
             return hotel.Id;
         }
 
+        public Task AddMemberAsync(Guid hotelId, User user, MemberRole role = MemberRole.Owner) =>
+            fixture.WithDbAsync(async context =>
+            {
+                context.HotelMembers.Add(new HotelMember { HotelId = hotelId, UserId = user.Id, Role = role });
+                await context.SaveChangesAsync();
+            });
+
         public async Task<RoomTypeSeed> AddRoomTypeAsync(int rooms = 1, decimal basePrice = 100m, Guid? hotelId = null)
         {
             var hotel = hotelId ?? await AddHotelAsync();

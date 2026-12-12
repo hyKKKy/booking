@@ -48,8 +48,9 @@ namespace booking.IntegrationTests
             { Endpoint.Cancel, Caller.Admin, HttpStatusCode.NoContent },
 
             { Endpoint.Confirm, Caller.Anonymous, HttpStatusCode.Unauthorized },
-            { Endpoint.Confirm, Caller.Stranger, HttpStatusCode.Forbidden },
-            { Endpoint.Confirm, Caller.Owner, HttpStatusCode.Forbidden },
+            // Confirming is the hotel's decision: the guest who made the booking cannot.
+            { Endpoint.Confirm, Caller.Stranger, HttpStatusCode.NotFound },
+            { Endpoint.Confirm, Caller.Owner, HttpStatusCode.NotFound },
             { Endpoint.Confirm, Caller.Admin, HttpStatusCode.NoContent },
         };
 
@@ -94,22 +95,20 @@ namespace booking.IntegrationTests
             var response = await client.PostAsync(
                 $"/api/bookings/{booking.Id}/{endpoint.ToString().ToLowerInvariant()}", null, Ct);
 
-            Assert.Equal(
-                endpoint == Endpoint.Cancel ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden,
-                response.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
             Assert.Equal(Status.Pending, (await LoadBookingAsync(booking.Id)).Status);
         }
 
         [Fact]
-        public async Task ConfirmBooking_RegularUserAndUnknownId_ReturnsForbiddenNotNotFound()
+        public async Task ConfirmBooking_RegularUserAndUnknownId_ReturnsNotFound()
         {
             var user = await Data.AddUserAsync();
 
             var response = await Fixture.CreateClientFor(user)
                 .PostAsync($"/api/bookings/{Guid.NewGuid()}/confirm", null, Ct);
 
-            // The role check comes first, so a non-admin cannot probe which ids exist.
-            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            // The same answer as for a real id of another hotel, so ids cannot be probed.
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         [Fact]

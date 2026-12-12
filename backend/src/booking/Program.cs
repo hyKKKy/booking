@@ -12,6 +12,7 @@ using booking.Services.Inventory;
 using booking.Services.Rooms;
 using booking.Services.Bookings;
 using booking.Services.Pricing;
+using booking.Services.Properties;
 using booking.Services.Search;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -45,8 +46,10 @@ builder.Services.AddIdentityCore<User>(options =>
     })
     .AddEntityFrameworkStores<AppDbContext>();
 builder.Services.AddScoped<IPricingService, PricingService>();
+builder.Services.AddScoped<IPriceOverrideService, PriceOverrideService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
+builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddSingleton(TimeProvider.System);

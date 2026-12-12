@@ -50,9 +50,8 @@ namespace booking.Services.Bookings
                 return Result<BookingDto>.Failure(stay.Error!.Type, stay.Error.Message);
             }
 
-            bool roomTypeExists = await _context.RoomTypes
-                .AnyAsync(rt => rt.Id == dto.RoomTypeId, cancellationToken);
-            if (!roomTypeExists)
+            // A hotel that is not active is reported like a missing one.
+            if (!await IsBookableAsync(dto.RoomTypeId, cancellationToken))
             {
                 return Result<BookingDto>.Failure(ErrorType.NotFound, $"RoomType with ID {dto.RoomTypeId} not found.");
             }
@@ -62,6 +61,18 @@ namespace booking.Services.Bookings
             // The counters and the booking are committed together, or not at all.
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
             await _inventory.LockRoomTypeForBookingAsync(dto.RoomTypeId, cancellationToken);
+
+            // Checked again under a lock on the hotel: a suspension that is being saved right now
+            // is waited for, and then no booking is made.
+            await _context.Database.ExecuteSqlAsync(
+                $"""
+                SELECT 1 FROM "Hotels" h JOIN "RoomTypes" rt ON rt."HotelId" = h."Id"
+                WHERE rt."Id" = {dto.RoomTypeId} FOR SHARE OF h
+                """, cancellationToken);
+            if (!await IsBookableAsync(dto.RoomTypeId, cancellationToken))
+            {
+                return Result<BookingDto>.Failure(ErrorType.NotFound, $"RoomType with ID {dto.RoomTypeId} not found.");
+            }
 
             if (!await _inventory.TryHoldAsync(dto.RoomTypeId, dto.CheckIn, dto.CheckOut, cancellationToken))
             {
@@ -93,6 +104,10 @@ namespace booking.Services.Bookings
             return Result<BookingDto>.Success(ToDto(newBooking));
         }
 
+        private Task<bool> IsBookableAsync(Guid roomTypeId, CancellationToken cancellationToken) =>
+            _context.RoomTypes.AnyAsync(
+                rt => rt.Id == roomTypeId && rt.Hotel.Status == HotelStatus.Active, cancellationToken);
+
         public async Task<PagedResult<BookingDto>> GetForUserAsync(Guid userId, PageQuery paging, CancellationToken cancellationToken)
         {
             return await _context.Bookings
@@ -114,13 +129,9 @@ namespace booking.Services.Bookings
                 .ToPagedAsync(paging, cancellationToken);
         }
 
-        public async Task<Result<BookingDto>> GetByIdAsync(
-            Guid id,
-            Guid userId,
-            bool isAdmin,
-            CancellationToken cancellationToken)
+        public async Task<Result<BookingDto>> GetByIdAsync(Guid id, Actor actor, CancellationToken cancellationToken)
         {
-            var found = await FindVisibleAsync(id, userId, isAdmin, cancellationToken);
+            var found = await FindVisibleAsync(id, actor, cancellationToken);
             if (found == null)
             {
                 return Result<BookingDto>.Failure(ErrorType.NotFound, BookingNotFound(id));
@@ -129,13 +140,9 @@ namespace booking.Services.Bookings
             return Result<BookingDto>.Success(ToDto(found));
         }
 
-        public async Task<Result> CancelAsync(
-            Guid id,
-            Guid userId,
-            bool isAdmin,
-            CancellationToken cancellationToken)
+        public async Task<Result> CancelAsync(Guid id, Actor actor, CancellationToken cancellationToken)
         {
-            var found = await FindVisibleAsync(id, userId, isAdmin, cancellationToken);
+            var found = await FindVisibleAsync(id, actor, cancellationToken);
             if (found == null)
             {
                 return Result.Failure(ErrorType.NotFound, BookingNotFound(id));
@@ -155,9 +162,9 @@ namespace booking.Services.Bookings
                 cancellationToken);
         }
 
-        public async Task<Result> ConfirmAsync(Guid id, CancellationToken cancellationToken)
+        public async Task<Result> ConfirmAsync(Guid id, Actor actor, CancellationToken cancellationToken)
         {
-            var found = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+            var found = await FindManagedAsync(id, actor, cancellationToken);
             if (found == null)
             {
                 return Result.Failure(ErrorType.NotFound, BookingNotFound(id));
@@ -174,9 +181,9 @@ namespace booking.Services.Bookings
                 cancellationToken);
         }
 
-        public async Task<Result> CheckInAsync(Guid id, Guid roomId, CancellationToken cancellationToken)
+        public async Task<Result> CheckInAsync(Guid id, Guid roomId, Actor actor, CancellationToken cancellationToken)
         {
-            var found = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+            var found = await FindManagedAsync(id, actor, cancellationToken);
             if (found == null)
             {
                 return Result.Failure(ErrorType.NotFound, BookingNotFound(id));
@@ -186,18 +193,12 @@ namespace booking.Services.Bookings
             // The room cannot be moved to another type while this transaction is open.
             await _inventory.LockRoomTypeForBookingAsync(found.RoomTypeId, cancellationToken);
 
-            var roomTypeOfRoom = await _context.Rooms
-                .Where(r => r.Id == roomId)
-                .Select(r => (Guid?)r.RoomTypeId)
-                .FirstOrDefaultAsync(cancellationToken);
-            if (roomTypeOfRoom == null)
+            // One answer for "no such room" and "not of this type", so other hotels' ids cannot be probed.
+            bool fits = await _context.Rooms
+                .AnyAsync(r => r.Id == roomId && r.RoomTypeId == found.RoomTypeId, cancellationToken);
+            if (!fits)
             {
-                return Result.Failure(ErrorType.NotFound, $"Room with ID {roomId} not found.");
-            }
-
-            if (roomTypeOfRoom != found.RoomTypeId)
-            {
-                return Result.Failure(ErrorType.Validation, "The room is not of the booked room type.");
+                return Result.Failure(ErrorType.NotFound, $"The booked room type has no room with ID {roomId}.");
             }
 
             var checkedIn = found.CheckInTo(roomId, StayRules.Today(_timeProvider));
@@ -224,9 +225,9 @@ namespace booking.Services.Bookings
             return Result.Success();
         }
 
-        public async Task<Result> CheckOutAsync(Guid id, CancellationToken cancellationToken)
+        public async Task<Result> CheckOutAsync(Guid id, Actor actor, CancellationToken cancellationToken)
         {
-            var found = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+            var found = await FindManagedAsync(id, actor, cancellationToken);
             if (found == null)
             {
                 return Result.Failure(ErrorType.NotFound, BookingNotFound(id));
@@ -294,12 +295,59 @@ namespace booking.Services.Bookings
             return saved.IsSuccess;
         }
 
-        // Someone else's booking is reported as missing, so its existence is not revealed.
-        private Task<Booking?> FindVisibleAsync(Guid id, Guid userId, bool isAdmin, CancellationToken cancellationToken)
+        public async Task<Result<PagedResult<HotelBookingDto>>> GetForHotelAsync(
+            Guid hotelId, Status? status, Actor actor, PageQuery paging, CancellationToken cancellationToken)
         {
-            return _context.Bookings
-                .FirstOrDefaultAsync(b => b.Id == id && (isAdmin || b.UserId == userId), cancellationToken);
+            bool canManage = await _context.Hotels.AnyAsync(h => h.Id == hotelId, cancellationToken)
+                && await _context.CanManageAsync(hotelId, actor, cancellationToken);
+            if (!canManage)
+            {
+                return Result<PagedResult<HotelBookingDto>>.Failure(ErrorType.NotFound, $"Hotel with ID {hotelId} not found.");
+            }
+
+            var query = _context.Bookings.Where(b => b.RoomType.HotelId == hotelId);
+            if (status.HasValue)
+            {
+                query = query.Where(b => b.Status == status.Value);
+            }
+
+            var page = await query
+                .OrderByDescending(b => b.CheckIn)
+                .ThenBy(b => b.Id)
+                .Select(b => new HotelBookingDto
+                {
+                    Id = b.Id,
+                    RoomTypeId = b.RoomTypeId,
+                    RoomId = b.RoomId,
+                    CheckIn = b.CheckIn,
+                    CheckOut = b.CheckOut,
+                    Status = b.Status,
+                    TotalPrice = b.TotalPrice,
+                    CreatedAt = b.CreatedAt,
+                    HoldExpiresAt = b.HoldExpiresAt,
+                    GuestName = Booking.ActiveStatuses.Contains(b.Status) ? b.User.Name : null,
+                    GuestEmail = Booking.ActiveStatuses.Contains(b.Status) ? b.User.Email : null
+                })
+                .ToPagedAsync(paging, cancellationToken);
+
+            return Result<PagedResult<HotelBookingDto>>.Success(page);
         }
+
+        // A booking the caller may see and cancel: their own, or one of a hotel they manage.
+        // Any other is reported as missing, so its existence is not revealed.
+        private Task<Booking?> FindVisibleAsync(Guid id, Actor actor, CancellationToken cancellationToken) =>
+            _context.Bookings.FirstOrDefaultAsync(
+                b => b.Id == id && (actor.IsAdmin
+                    || b.UserId == actor.UserId
+                    || _context.HotelMembers.Any(m => m.HotelId == b.RoomType.HotelId && m.UserId == actor.UserId)),
+                cancellationToken);
+
+        // A booking the caller may act on as the hotel. Being its guest is not enough.
+        private Task<Booking?> FindManagedAsync(Guid id, Actor actor, CancellationToken cancellationToken) =>
+            _context.Bookings.FirstOrDefaultAsync(
+                b => b.Id == id && (actor.IsAdmin
+                    || _context.HotelMembers.Any(m => m.HotelId == b.RoomType.HotelId && m.UserId == actor.UserId)),
+                cancellationToken);
 
         // Saves the new status and moves the counters in one transaction. The booking is saved first:
         // its row version decides which of two competing changes may touch the counters.

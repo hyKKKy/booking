@@ -1,5 +1,18 @@
 # Business Rules
 
+## Hotels and partners
+
+- Any signed-in user can add a hotel and becomes its owner. It waits as `PendingReview` until an admin approves it.
+  A hotel added by an admin is active at once and has no members until one is added.
+- Only `Active` hotels are shown to the public, found by search and bookable. Admins approve and suspend. Bookings
+  of a suspended hotel stay as they are.
+- Owners and managers change the hotel, its room types, rooms and prices, and handle its bookings.
+- When a member changes an active hotel's name, address or city, it goes back to `PendingReview` and is hidden
+  until approved again. Existing bookings stay.
+- A partner can have at most 5 hotels waiting for review.
+- Only owners (and admins) add and remove members. A hotel cannot lose its last owner.
+- A hotel sees the guest's name and email only while the booking is active.
+
 ## Stay
 
 - A stay is the half-open interval `[CheckIn, CheckOut)`: the check-out day is not a night.
@@ -9,6 +22,8 @@
 ## Price
 
 - Each night costs the price override for that date, or the room type's base price.
+- Members set or remove overrides for a range of nights, today or later, at most 366 days at a time, with up to
+  two decimals. Prices can be set at most 730 days ahead.
 - The total is calculated by the server and stored with the booking; later price changes do not affect it.
 
 ## Availability
@@ -37,11 +52,11 @@
 | From | To | Who |
 |---|---|---|
 | (new) | `Pending` | any signed-in user |
-| `Pending` | `Confirmed` | admin, before the hold deadline |
+| `Pending` | `Confirmed` | the hotel's members or an admin, before the hold deadline |
 | `Pending` | `Expired` | the system, at the hold deadline |
-| `Pending`, `Confirmed` | `Cancelled` | the booking's owner or an admin |
-| `Confirmed` | `CheckedIn` | admin, on a day of the stay |
-| `CheckedIn` | `CheckedOut` | admin |
+| `Pending`, `Confirmed` | `Cancelled` | the guest who booked, the hotel's members or an admin |
+| `Confirmed` | `CheckedIn` | the hotel's members or an admin, on a day of the stay |
+| `CheckedIn` | `CheckedOut` | the hotel's members or an admin |
 
 ## Check-in and check-out
 
