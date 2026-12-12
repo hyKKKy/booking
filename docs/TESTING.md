@@ -50,3 +50,13 @@ Notes:
   rooms gets two bookings. The test for repeated requests only covers the last room.
 - The first run pulls the `postgres:17` image. Set `TESTCONTAINERS_RYUK_DISABLED=true` only if your
   environment cannot run the Ryuk cleanup container.
+
+## Web application (`frontend/`)
+
+`npm test` runs Vitest without a browser or an API: stay dates, search parameters, result filtering and
+paging, the return-path check after sign-in, token refresh (one call per token, no sign-out when the API is
+down), error codes, cancellation rules, registration limits, and equal keys in both translation files.
+
+`npm run test:e2e` runs one Playwright scenario against a running database, API and web app: search, sign-up,
+booking, token refresh, payment, cancellation and sign-out. It is not part of CI yet (see
+[frontend/README.md](../frontend/README.md)).

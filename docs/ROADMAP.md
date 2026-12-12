@@ -19,7 +19,9 @@
 - Per-night inventory with a database constraint, expiring holds, check-in with room assignment, check-out
 - Partners: hotel owners and managers, moderation of new hotels, prices by date
 - Payments with a fake provider: signed webhooks, confirmation by payment, full refunds
+- Web application for travelers: search, property page, booking, test payment, cancellation, Ukrainian and English
 
 ## Next
 
-TODO
+- Web: partner extranet and admin panel
+- Client address from forwarded headers, so that rate limits work behind the web server
