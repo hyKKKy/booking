@@ -5,7 +5,8 @@ using booking.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using booking.DTOs.RoomTypes;
-using booking.Entities.Enums;
+using booking.Infrastructure;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace booking.Controllers
 {
@@ -34,10 +35,7 @@ namespace booking.Controllers
             };
         }
 
-        private IQueryable<RoomType> VisibleRoomTypes() =>
-            User.IsInRole("Admin")
-                ? _context.RoomTypes
-                : _context.RoomTypes.Where(rt => rt.Hotel.Status == HotelStatus.Active);
+        private IQueryable<RoomType> VisibleRoomTypes() => _context.RoomTypes.VisibleTo(_context, this.GetActor());
 
         [HttpGet]
         public async Task<IActionResult> GetRoomTypes([FromQuery] Guid? hotelId, [FromQuery] PageQuery paging, CancellationToken cancellationToken)
@@ -80,11 +78,19 @@ namespace booking.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> CreateRoomType(CreateRoomTypeDto dto)
+        [Authorize]
+        [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
+        public async Task<IActionResult> CreateRoomType(CreateRoomTypeDto dto, CancellationToken cancellationToken)
         {
-            bool hotelExists = await _context.Hotels.AnyAsync(h => h.Id == dto.HotelId);
-            if (!hotelExists)
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            bool canManage = await _context.Hotels.AnyAsync(h => h.Id == dto.HotelId, cancellationToken)
+                && await _context.CanManageAsync(dto.HotelId, actor, cancellationToken);
+            if (!canManage)
             {
                 return NotFound($"Hotel with ID {dto.HotelId} not found.");
             }
@@ -118,11 +124,18 @@ namespace booking.Controllers
         }
 
         [HttpPut("{id:guid}")]
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> UpdateRoomType(Guid id, UpdateRoomTypeDto dto)
+        [Authorize]
+        [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
+        public async Task<IActionResult> UpdateRoomType(Guid id, UpdateRoomTypeDto dto, CancellationToken cancellationToken)
         {
-            var roomType = await _context.RoomTypes.FindAsync(id);
-            if (roomType == null)
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            var roomType = await _context.RoomTypes.FindAsync([id], cancellationToken);
+            if (roomType == null || !await _context.CanManageAsync(roomType.HotelId, actor, cancellationToken))
             {
                 return NotFound();
             }

@@ -170,6 +170,7 @@ namespace booking.IntegrationTests.Infrastructure
                 builder.UseSetting("RateLimiting:SearchPerMinute", "100000");
                 builder.UseSetting("RateLimiting:BookingWritePerMinute", "100000");
                 builder.UseSetting("RateLimiting:BookingReadPerMinute", "100000");
+                builder.UseSetting("RateLimiting:PartnerWritePerMinute", "100000");
 
                 builder.ConfigureServices(services =>
                 {
