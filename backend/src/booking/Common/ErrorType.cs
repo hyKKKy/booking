@@ -4,6 +4,7 @@
     {
         NotFound,
         Conflict,
-        Validation
+        Validation,
+        Forbidden
     }
 }
