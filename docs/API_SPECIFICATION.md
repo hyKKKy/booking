@@ -13,7 +13,7 @@ Requests are limited per minute (fixed window). Over the limit the API answers `
 | auth | `POST /api/auth/login`, `POST /api/auth/register` (shared counter) | client IP address | 10 / min |
 | session | `POST /api/auth/refresh`, `logout`, `logout-all` (shared counter) | client IP address | 30 / min |
 | search | `GET /api/search/room-types` | client IP address | 60 / min |
-| booking, writes | create, cancel, confirm | signed-in user (IP address if not signed in) | 10 / min |
+| booking, writes | create, cancel, confirm, check-in, check-out | signed-in user (IP address if not signed in) | 10 / min |
 | booking, reads | `GET /api/bookings/my`, `GET /api/bookings/{id}` | signed-in user (IP address if not signed in) | 60 / min |
 
 The limits come from the `RateLimiting` configuration section (`AuthPerMinute`, `SessionPerMinute`, `SearchPerMinute`,
@@ -97,11 +97,13 @@ All endpoints require a JWT. Errors are returned as `ProblemDetails`.
 
 | Method and route | Access | Success | Errors |
 |---|---|---|---|
-| `POST /api/bookings` | signed-in user | `201` + booking | `400` invalid stay, `401`, `404` unknown room type, `409` sold out or concurrent booking |
+| `POST /api/bookings` | signed-in user | `201` + booking | `400` invalid stay, `401`, `404` unknown room type, `409` sold out |
 | `GET /api/bookings/my` | signed-in user | `200` list, newest first | `401` |
 | `GET /api/bookings/{id}` | owner or admin | `200` | `401`, `404` |
 | `POST /api/bookings/{id}/cancel` | owner or admin | `204` | `401`, `404`, `409` status does not allow it |
-| `POST /api/bookings/{id}/confirm` | admin | `204` | `401`, `403`, `404`, `409` not pending |
+| `POST /api/bookings/{id}/confirm` | admin | `204` | `401`, `403`, `404`, `409` not pending or hold expired |
+| `POST /api/bookings/{id}/check-in` | admin | `204` | `400` room of another type, `401`, `403`, `404` unknown booking or room, `409` not confirmed, outside the stay or room occupied |
+| `POST /api/bookings/{id}/check-out` | admin | `204` | `401`, `403`, `404`, `409` not checked in |
 
 Request body of `POST /api/bookings` (dates are `yyyy-MM-dd`):
 
@@ -117,12 +119,17 @@ Booking response:
   "roomTypeId": "...",
   "checkIn": "2030-05-01",
   "checkOut": "2030-05-04",
+  "roomId": null,
   "status": "Pending",
   "totalPrice": 300.00,
-  "createdAt": "2030-04-01T10:00:00+00:00"
+  "createdAt": "2030-04-01T10:00:00+00:00",
+  "holdExpiresAt": "2030-04-02T10:00:00+00:00"
 }
 ```
 
+`status` is `Pending`, `Confirmed`, `Cancelled`, `CheckedIn`, `CheckedOut` or `Expired`. `roomId` is set at
+check-in; `holdExpiresAt` only while pending. The check-in body is `{ "roomId": "..." }`.
+
 `PUT /api/rooms/{id}` additionally returns `409` when the room cannot leave its current type
 (see [business rules](BUSINESS_RULES.md)). `PUT /api/roomtypes/{id}` returns `409` when it loses
-a race with a new booking.
+a race with another edit of the same room type.

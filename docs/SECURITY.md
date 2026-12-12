@@ -26,4 +26,5 @@ Known limitations (planned work):
 - **Per instance.** Counters live in memory; scaling out needs a shared store (Redis) or limits at the proxy.
 - A fixed window allows a short double burst at a window boundary.
 - Anonymous catalog reads (`/api/hotels`, `/api/roomtypes`) are paginated but not rate limited.
-- Pending bookings still hold inventory and do not expire; per-user write limits only slow abuse down.
+- Pending bookings hold inventory until they expire (24 hours by default) and there is no cap per user; write
+  limits only slow down an account that blocks rooms.
