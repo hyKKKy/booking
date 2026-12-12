@@ -16,7 +16,13 @@ namespace booking.Controllers
                 _ => StatusCodes.Status500InternalServerError
             };
 
-            return controller.Problem(detail: error.Message, statusCode: statusCode);
+            var problem = controller.Problem(detail: error.Message, statusCode: statusCode);
+            foreach (var (key, value) in error.Details ?? new Dictionary<string, object?>())
+            {
+                ((ProblemDetails)problem.Value!).Extensions[key] = value;
+            }
+
+            return problem;
         }
     }
 }

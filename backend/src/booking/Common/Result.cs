@@ -15,8 +15,9 @@
 
         public static Result<T> Success(T value) => new(true, value, null);
 
-        public static Result<T> Failure(ErrorType type, string message) =>
-            new(false, default, new Error(type, message));
+        public static Result<T> Failure(
+            ErrorType type, string message, IReadOnlyDictionary<string, object?>? details = null) =>
+            new(false, default, new Error(type, message, details));
     }
 
     public class Result

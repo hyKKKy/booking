@@ -86,6 +86,15 @@ namespace booking.Services.Bookings
                 return Result<BookingDto>.Failure(price.Error!.Type, price.Error.Message);
             }
 
+            if (dto.ExpectedTotal is { } expected && expected != price.Value)
+            {
+                // Returning without a commit releases the room taken above.
+                return Result<BookingDto>.Failure(
+                    ErrorType.Conflict,
+                    "The price has changed. Check the new total and book again.",
+                    new Dictionary<string, object?> { ["code"] = "booking.price_changed", ["currentTotal"] = price.Value });
+            }
+
             var now = _timeProvider.GetUtcNow();
             var newBooking = new Booking
             {
