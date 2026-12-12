@@ -103,7 +103,7 @@ All endpoints require a JWT. Errors are returned as `ProblemDetails`.
 | `GET /api/bookings/{id}` | guest, hotel member or admin | `200` | `401`, `404` |
 | `POST /api/bookings/{id}/cancel` | guest, hotel member or admin | `204` | `401`, `404`, `409` status does not allow it |
 | `POST /api/bookings/{id}/confirm` | hotel member or admin | `204` | `401`, `404`, `409` not pending or hold expired |
-| `POST /api/bookings/{id}/check-in` | hotel member or admin | `204` | `400` room of another type, `401`, `404` unknown booking or room, `409` not confirmed, outside the stay or room occupied |
+| `POST /api/bookings/{id}/check-in` | hotel member or admin | `204` | `401`, `404` unknown booking, or no such room of the booked type, `409` not confirmed, outside the stay or room occupied |
 | `POST /api/bookings/{id}/check-out` | hotel member or admin | `204` | `401`, `404`, `409` not checked in |
 
 Request body of `POST /api/bookings` (dates are `yyyy-MM-dd`):
@@ -145,7 +145,7 @@ not manage something gets `404`, as for an unknown id.
 | `GET /api/hotels`, `GET /api/hotels/{id}` | anyone (active hotels; members also read their own by id) | `200` | `404` |
 | `GET /api/hotels?status=PendingReview` | admin, for the review queue | `200` | |
 | `GET /api/hotels/my` | signed-in user | `200`, hotels they are a member of | `401` |
-| `POST /api/hotels` | signed-in user | `201` + hotel | `400`, `401` |
+| `POST /api/hotels` | signed-in user | `201` + hotel | `400`, `401`, `409` 5 hotels already await review |
 | `PUT /api/hotels/{id}` | member | `204` | `400`, `401`, `404` |
 | `POST /api/hotels/{id}/approve`, `/suspend` | admin | `204` | `401`, `403`, `404`, `409` already in that status |
 | `POST`, `PUT /api/roomtypes`; `GET`, `POST`, `PUT /api/rooms` | member (the room list shows only their rooms) | as before | `404` not theirs |

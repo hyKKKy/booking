@@ -25,6 +25,15 @@ namespace booking.Entities
             return Result.Success();
         }
 
+        // Admins approve what the public sees: a partner changing it sends the hotel back to them.
+        public void ReturnToReview()
+        {
+            if (Status == HotelStatus.Active)
+            {
+                Status = HotelStatus.PendingReview;
+            }
+        }
+
         public Result Suspend()
         {
             if (Status == HotelStatus.Suspended)

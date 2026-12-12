@@ -5,6 +5,7 @@ using booking.DTOs.Hotels;
 using booking.DTOs.Rooms;
 using booking.Entities.Enums;
 using booking.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 namespace booking.IntegrationTests
 {
@@ -108,6 +109,77 @@ namespace booking.IntegrationTests
 
             Assert.All(responses, r => Assert.Equal(HttpStatusCode.NotFound, r.StatusCode));
             Assert.Equal(Status.Pending, (await LoadBookingAsync(booking.Id)).Status);
+        }
+
+        [Theory]
+        [InlineData("Renamed", "Main street 1", "Lviv", null, HotelStatus.PendingReview)]
+        [InlineData("Test Hotel", "Other street 9", "Lviv", null, HotelStatus.PendingReview)]
+        [InlineData("Test Hotel", "Main street 1", "Kyiv", null, HotelStatus.PendingReview)]
+        [InlineData("Test Hotel", "Main street 1", "Lviv", "Now with a pool", HotelStatus.Active)]
+        public async Task UpdateHotel_ChangingNameOrPlace_SendsItBackToReview(
+            string name, string address, string city, string? description, HotelStatus expected)
+        {
+            var owner = await Data.AddUserAsync();
+            var hotel = await Data.AddHotelAsync();
+            await Data.AddMemberAsync(hotel, owner);
+
+            var response = await Fixture.CreateClientFor(owner).PutAsJsonAsync(
+                $"/api/hotels/{hotel}", new { name, address, city, description }, Ct);
+            var stored = await Fixture.WithDbAsync(context => context.Hotels.SingleAsync(h => h.Id == hotel, Ct));
+
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal(expected, stored.Status);
+        }
+
+        [Fact]
+        public async Task CreateHotel_TooManyWaitingForReview_ReturnsConflictAlsoInParallel()
+        {
+            var partner = Fixture.CreateClientFor(await Data.AddUserAsync());
+
+            var results = await RunInParallelAsync(Enumerable.Range(0, 8).Select<int, Func<Task<HttpStatusCode>>>(
+                i => async () => (await partner.PostAsJsonAsync("/api/hotels", HotelBody($"Mine {i}"), Ct)).StatusCode));
+
+            Assert.Equal(5, results.Count(code => code == HttpStatusCode.Created));
+            Assert.Equal(3, results.Count(code => code == HttpStatusCode.Conflict));
+        }
+
+        [Theory]
+        [InlineData(Status.Pending)]
+        [InlineData(Status.Confirmed)]
+        public async Task Member_CancelsAGuestBooking_AndTheRoomIsFreedOnce(Status status)
+        {
+            var member = await Data.AddUserAsync();
+            var room = await Data.AddRoomTypeAsync();
+            await Data.AddMemberAsync(room.HotelId, member, MemberRole.Manager);
+            var booking = await Data.AddBookingAsync(
+                await Data.AddUserAsync(), room.Id, Today.AddDays(2), Today.AddDays(3), status);
+
+            var response = await Fixture.CreateClientFor(member).PostAsync($"/api/bookings/{booking.Id}/cancel", null, Ct);
+            var night = await Fixture.WithDbAsync(context => context.InventoryDays.SingleAsync(d => d.RoomTypeId == room.Id, Ct));
+
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal((0, 0), (night.Booked, night.Held));
+        }
+
+        [Fact]
+        public async Task NotPublishedHotel_IsListedOnlyForThoseWhoMaySeeIt()
+        {
+            var member = await Data.AddUserAsync();
+            var room = await Data.AddRoomTypeAsync();
+            await Data.AddMemberAsync(room.HotelId, member);
+            await Fixture.WithDbAsync(context => context.Hotels
+                .Where(h => h.Id == room.HotelId)
+                .ExecuteUpdateAsync(set => set.SetProperty(h => h.Status, HotelStatus.PendingReview), Ct));
+            var stranger = Fixture.CreateClientFor(await Data.AddUserAsync());
+            var types = $"/api/roomtypes?hotelId={room.HotelId}";
+
+            var byMember = await Fixture.CreateClientFor(member).GetFromJsonAsync<List<object>>(types, Ct);
+            var byStranger = await stranger.GetFromJsonAsync<List<object>>(types, Ct);
+            var queue = await stranger.GetFromJsonAsync<List<object>>("/api/hotels?status=PendingReview", Ct);
+
+            Assert.Single(byMember!);
+            Assert.Empty(byStranger!);
+            Assert.Empty(queue!);
         }
     }
 }

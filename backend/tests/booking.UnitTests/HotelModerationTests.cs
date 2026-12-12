@@ -30,6 +30,19 @@ namespace booking.UnitTests
             Assert.Equal(HotelStatus.Suspended, hotel.Status);
         }
 
+        [Theory]
+        [InlineData(HotelStatus.Active, HotelStatus.PendingReview)]
+        [InlineData(HotelStatus.PendingReview, HotelStatus.PendingReview)]
+        [InlineData(HotelStatus.Suspended, HotelStatus.Suspended)] // editing does not lift a suspension
+        public void ReturnToReview_OnlyAffectsAnActiveHotel(HotelStatus before, HotelStatus after)
+        {
+            var hotel = With(before);
+
+            hotel.ReturnToReview();
+
+            Assert.Equal(after, hotel.Status);
+        }
+
         [Fact]
         public void ApproveActiveOrSuspendSuspended_IsRefused()
         {

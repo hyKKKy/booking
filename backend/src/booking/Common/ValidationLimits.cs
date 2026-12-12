@@ -10,6 +10,9 @@ namespace booking.Common
         public const int CityMin = 2;
         public const int CityMax = 100;
         public const int DescriptionMax = 500;
+
+        // Hotels one partner may have waiting for review, so the queue cannot be flooded.
+        public const int PendingPerOwnerMax = 5;
     }
 
     public static class RoomTypeLimits

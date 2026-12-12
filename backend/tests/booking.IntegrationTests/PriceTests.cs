@@ -49,6 +49,7 @@ namespace booking.IntegrationTests
         [InlineData(-1, 2, 100)] // starts in the past
         [InlineData(2, 2, 100)] // empty range
         [InlineData(1, 368, 100)] // 367 days
+        [InlineData(700, 731, 100)] // more than two years ahead
         [InlineData(1, 2, 0)]
         [InlineData(1, 2, 100.001)]
         public async Task Set_InvalidRequest_ReturnsBadRequest(int from, int to, double price)

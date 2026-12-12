@@ -10,6 +10,9 @@ namespace booking.Services.Pricing
     {
         public const int MaxDaysPerRequest = 366;
 
+        // How far ahead prices can be set; without a bound the table could be filled indefinitely.
+        public const int MaxDaysAhead = 730;
+
         private readonly AppDbContext _context;
         private readonly TimeProvider _timeProvider;
 
@@ -50,6 +53,12 @@ namespace booking.Services.Pricing
             if (!past.IsSuccess)
             {
                 return past;
+            }
+
+            if (dto.To!.Value.DayNumber - StayRules.Today(_timeProvider).DayNumber > MaxDaysAhead)
+            {
+                return Result.Failure(
+                    ErrorType.Validation, $"Prices can be set at most {MaxDaysAhead} days ahead.");
             }
 
             // The column has two decimals; anything finer would be rounded without telling anyone.

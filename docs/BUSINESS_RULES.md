@@ -7,6 +7,9 @@
 - Only `Active` hotels are shown to the public, found by search and bookable. Admins approve and suspend. Bookings
   of a suspended hotel stay as they are.
 - Owners and managers change the hotel, its room types, rooms and prices, and handle its bookings.
+- When a member changes an active hotel's name, address or city, it goes back to `PendingReview` and is hidden
+  until approved again. Existing bookings stay.
+- A partner can have at most 5 hotels waiting for review.
 - Only owners (and admins) add and remove members. A hotel cannot lose its last owner.
 - A hotel sees the guest's name and email only while the booking is active.
 
@@ -20,7 +23,7 @@
 
 - Each night costs the price override for that date, or the room type's base price.
 - Members set or remove overrides for a range of nights, today or later, at most 366 days at a time, with up to
-  two decimals.
+  two decimals. Prices can be set at most 730 days ahead.
 - The total is calculated by the server and stored with the booking; later price changes do not affect it.
 
 ## Availability

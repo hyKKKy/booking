@@ -54,6 +54,22 @@ namespace booking.Controllers
                 Description = dto.Description
             };
 
+            // One transaction with the partner's row locked, so parallel requests cannot pass the limit together.
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            if (!actor.IsAdmin)
+            {
+                await _context.Database.ExecuteSqlAsync(
+                    $"""SELECT 1 FROM "Users" WHERE "Id" = {actor.UserId} FOR NO KEY UPDATE""");
+                int pending = await _context.HotelMembers.CountAsync(m => m.UserId == actor.UserId
+                    && m.Role == MemberRole.Owner && m.Hotel.Status == HotelStatus.PendingReview);
+                if (pending >= HotelLimits.PendingPerOwnerMax)
+                {
+                    return Problem(
+                        detail: $"You already have {HotelLimits.PendingPerOwnerMax} hotels waiting for review.",
+                        statusCode: StatusCodes.Status409Conflict);
+                }
+            }
+
             _context.Hotels.Add(hotel);
             // A partner's hotel waits for review and belongs to them; an admin's is published at once.
             if (!actor.IsAdmin)
@@ -63,6 +79,7 @@ namespace booking.Controllers
             }
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             var hotelDto = ToDto(hotel);
 
@@ -141,6 +158,12 @@ namespace booking.Controllers
             {
                 return NotFound();
             }
+            // The name and place are what the public trusts after the review.
+            if (!actor.IsAdmin && (hotel.Name != dto.Name || hotel.Address != dto.Address || hotel.City != dto.City))
+            {
+                hotel.ReturnToReview();
+            }
+
             hotel.Name = dto.Name;
             hotel.Address = dto.Address;
             hotel.City = dto.City;
