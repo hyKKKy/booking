@@ -85,6 +85,55 @@ namespace booking.IntegrationTests.Infrastructure
 
         public HttpClient CreateAnonymousClient() => _factory!.CreateClient();
 
+        // A separate host on the same database with other settings or services (new counters, fresh state).
+        // Pass a user to send that user's token.
+        public HttpClient CreateCustomClient(
+            IDictionary<string, string?>? settings = null,
+            Action<IServiceCollection>? configureServices = null,
+            User? user = null)
+        {
+            var factory = _factory!.WithWebHostBuilder(builder =>
+            {
+                foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+                {
+                    builder.UseSetting(key, value);
+                }
+
+                if (configureServices is not null)
+                {
+                    builder.ConfigureServices(configureServices);
+                }
+            });
+            var client = factory.CreateClient();
+            if (user is not null)
+            {
+                using var scope = Services.CreateScope();
+                var token = scope.ServiceProvider.GetRequiredService<ITokenService>().GenerateToken(user);
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            }
+            return client;
+        }
+
+        // One new host, one client per user: the clients share the host's rate limit counters.
+        public IReadOnlyList<HttpClient> CreateCustomClients(IDictionary<string, string?> settings, params User[] users)
+        {
+            var factory = _factory!.WithWebHostBuilder(builder =>
+            {
+                foreach (var (key, value) in settings)
+                {
+                    builder.UseSetting(key, value);
+                }
+            });
+            using var scope = Services.CreateScope();
+            var tokens = scope.ServiceProvider.GetRequiredService<ITokenService>();
+            return users.Select(user =>
+            {
+                var client = factory.CreateClient();
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.GenerateToken(user));
+                return client;
+            }).ToList();
+        }
+
         // The OpenAPI document and Swagger UI exist only in the Development environment.
         public HttpClient CreateDevelopmentClient() =>
             _factory!.WithWebHostBuilder(builder => builder.UseEnvironment("Development")).CreateClient();
@@ -110,6 +159,12 @@ namespace booking.IntegrationTests.Infrastructure
                 builder.UseEnvironment("Testing");
                 builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
                 builder.UseSetting("Jwt:Key", _jwtKey);
+
+                // Rate limits are out of the way for ordinary tests; RateLimitingTests set low ones.
+                builder.UseSetting("RateLimiting:AuthPerMinute", "100000");
+                builder.UseSetting("RateLimiting:SearchPerMinute", "100000");
+                builder.UseSetting("RateLimiting:BookingWritePerMinute", "100000");
+                builder.UseSetting("RateLimiting:BookingReadPerMinute", "100000");
 
                 builder.ConfigureServices(services =>
                 {

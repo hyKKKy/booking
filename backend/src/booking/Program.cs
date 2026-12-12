@@ -47,6 +47,10 @@ builder.Services.AddOpenApi(options =>
 });
 
 
+builder.Services.AddApiRateLimiting();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.Converters.Add(new TrimmingStringConverter());
@@ -55,6 +59,8 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -68,6 +74,7 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();   // first "who are you": validate the token
 app.UseAuthorization();    // then "what are you allowed to do": check permissions
+app.UseRateLimiter();      // after authentication, so the booking limit can count per user
 
 app.MapControllers();
 

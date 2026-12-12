@@ -3,6 +3,24 @@
 The full schema is in Swagger. This document describes access rules and response codes.
 Only the auth, search and booking endpoints are documented so far.
 
+## Rate limiting and errors
+
+Requests are limited per minute (fixed window). Over the limit the API answers `429` with a
+`ProblemDetails` body and a `Retry-After` header (seconds).
+
+| Area | Applies to | Counted per | Default |
+|---|---|---|---|
+| auth | `POST /api/auth/login`, `POST /api/auth/register` (shared counter) | client IP address | 10 / min |
+| search | `GET /api/search/room-types` | client IP address | 60 / min |
+| booking, writes | create, cancel, confirm | signed-in user (IP address if not signed in) | 10 / min |
+| booking, reads | `GET /api/bookings/my`, `GET /api/bookings/{id}` | signed-in user (IP address if not signed in) | 60 / min |
+
+The limits come from the `RateLimiting` configuration section (`AuthPerMinute`, `SearchPerMinute`,
+`BookingWritePerMinute`, `BookingReadPerMinute`); a value below 1 stops the application at startup.
+IPv6 clients are counted per /64 network. Behind a reverse proxy the client address is the proxy's until
+forwarded headers are configured with explicit known proxies. Any unhandled error returns `500` with a `ProblemDetails` body that holds only a
+`traceId`; the exception text is logged, never returned.
+
 ## Pagination
 
 These list endpoints are paginated: `GET /api/hotels`, `GET /api/roomtypes`, `GET /api/rooms` (admin) and
