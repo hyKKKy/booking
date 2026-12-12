@@ -2,6 +2,7 @@ using booking.Common;
 using booking.Data;
 using booking.Domain;
 using booking.DTOs.Search;
+using booking.Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace booking.Services.Search
@@ -43,7 +44,8 @@ namespace booking.Services.Search
 
             // Three queries for any number of results: the candidates, their free rooms, their prices.
             var candidates = await _context.RoomTypes
-                .Where(rt => rt.Hotel.City.ToLower() == cityLower && rt.Capacity >= query.Guests && rt.Rooms.Any())
+                .Where(rt => rt.Hotel.Status == HotelStatus.Active
+                    && rt.Hotel.City.ToLower() == cityLower && rt.Capacity >= query.Guests && rt.Rooms.Any())
                 .Select(rt => new Candidate(
                     rt.Id,
                     rt.Name,

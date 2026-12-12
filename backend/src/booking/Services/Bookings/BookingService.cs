@@ -50,8 +50,9 @@ namespace booking.Services.Bookings
                 return Result<BookingDto>.Failure(stay.Error!.Type, stay.Error.Message);
             }
 
+            // A hotel that is not active is reported like a missing one.
             bool roomTypeExists = await _context.RoomTypes
-                .AnyAsync(rt => rt.Id == dto.RoomTypeId, cancellationToken);
+                .AnyAsync(rt => rt.Id == dto.RoomTypeId && rt.Hotel.Status == HotelStatus.Active, cancellationToken);
             if (!roomTypeExists)
             {
                 return Result<BookingDto>.Failure(ErrorType.NotFound, $"RoomType with ID {dto.RoomTypeId} not found.");

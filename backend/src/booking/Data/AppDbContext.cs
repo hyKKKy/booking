@@ -31,6 +31,7 @@ namespace booking.Data
                 hotel.Property(h => h.Address).HasMaxLength(HotelLimits.AddressMax);
                 hotel.Property(h => h.City).HasMaxLength(HotelLimits.CityMax);
                 hotel.Property(h => h.Description).HasMaxLength(HotelLimits.DescriptionMax);
+                hotel.Property(h => h.Status).HasConversion<string>().HasMaxLength(20);
             });
             modelBuilder.Entity<RoomType>(roomType =>
             {

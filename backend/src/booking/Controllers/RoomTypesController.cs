@@ -5,6 +5,7 @@ using booking.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using booking.DTOs.RoomTypes;
+using booking.Entities.Enums;
 
 namespace booking.Controllers
 {
@@ -33,10 +34,15 @@ namespace booking.Controllers
             };
         }
 
+        private IQueryable<RoomType> VisibleRoomTypes() =>
+            User.IsInRole("Admin")
+                ? _context.RoomTypes
+                : _context.RoomTypes.Where(rt => rt.Hotel.Status == HotelStatus.Active);
+
         [HttpGet]
         public async Task<IActionResult> GetRoomTypes([FromQuery] Guid? hotelId, [FromQuery] PageQuery paging, CancellationToken cancellationToken)
         {
-            IQueryable<RoomType> query = _context.RoomTypes;
+            IQueryable<RoomType> query = VisibleRoomTypes();
 
             if (hotelId.HasValue)
             {
@@ -64,7 +70,7 @@ namespace booking.Controllers
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetRoomType(Guid id)
         {
-            var roomType = await _context.RoomTypes.FindAsync(id);
+            var roomType = await VisibleRoomTypes().FirstOrDefaultAsync(rt => rt.Id == id);
             if (roomType == null)
             {
                 return NotFound();

@@ -1,4 +1,7 @@
-﻿namespace booking.Entities
+using booking.Common;
+using booking.Entities.Enums;
+
+namespace booking.Entities
 {
     public class Hotel
     {
@@ -7,7 +10,30 @@
         public required string Address { get; set; }
         public required string City { get; set; }
         public string? Description { get; set; }
+        // Only an active hotel is shown to the public and can be booked.
+        public HotelStatus Status { get; set; } = HotelStatus.Active;
         public ICollection<RoomType> RoomTypes { get; set; } = new List<RoomType>();
 
+        public Result Approve()
+        {
+            if (Status == HotelStatus.Active)
+            {
+                return Result.Failure(ErrorType.Conflict, "The hotel is already active.");
+            }
+
+            Status = HotelStatus.Active;
+            return Result.Success();
+        }
+
+        public Result Suspend()
+        {
+            if (Status == HotelStatus.Suspended)
+            {
+                return Result.Failure(ErrorType.Conflict, "The hotel is already suspended.");
+            }
+
+            Status = HotelStatus.Suspended;
+            return Result.Success();
+        }
     }
 }
