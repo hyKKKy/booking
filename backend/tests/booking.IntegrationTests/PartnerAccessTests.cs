@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using booking.DTOs.Bookings;
 using booking.DTOs.Hotels;
 using booking.DTOs.Rooms;
 using booking.Entities.Enums;
@@ -50,6 +51,63 @@ namespace booking.IntegrationTests
             Assert.Equal(HttpStatusCode.NotFound, readForeign.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, moveForeign.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, moveToForeign.StatusCode);
+        }
+
+        [Theory]
+        [InlineData(MemberRole.Owner)]
+        [InlineData(MemberRole.Manager)]
+        public async Task Member_RunsAStayOfTheirHotel(MemberRole role)
+        {
+            var member = await Data.AddUserAsync();
+            var guest = await Data.AddUserAsync();
+            var room = await Data.AddRoomTypeAsync();
+            await Data.AddMemberAsync(room.HotelId, member, role);
+            var booking = await Data.AddBookingAsync(guest, room.Id, Today, Today.AddDays(2));
+            var client = Fixture.CreateClientFor(member);
+            var path = $"/api/bookings/{booking.Id}";
+
+            var list = await client.GetFromJsonAsync<List<HotelBookingDto>>($"/api/hotels/{room.HotelId}/bookings", Ct);
+            var read = await client.GetAsync(path, Ct);
+            var confirm = await client.PostAsync($"{path}/confirm", null, Ct);
+            var checkIn = await client.PostAsJsonAsync($"{path}/check-in", new { roomId = room.RoomIds[0] }, Ct);
+            var checkOut = await client.PostAsync($"{path}/check-out", null, Ct);
+            var finished = await client.GetFromJsonAsync<List<HotelBookingDto>>(
+                $"/api/hotels/{room.HotelId}/bookings?status=CheckedOut", Ct);
+
+            var listed = Assert.Single(list!);
+            Assert.Equal((guest.Name, guest.Email), (listed.GuestName, listed.GuestEmail));
+            Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+            Assert.Equal(
+                [HttpStatusCode.NoContent, HttpStatusCode.NoContent, HttpStatusCode.NoContent],
+                [confirm.StatusCode, checkIn.StatusCode, checkOut.StatusCode]);
+            // Guest contact data is gone once the stay is over.
+            var done = Assert.Single(finished!);
+            Assert.Equal((null, null), (done.GuestName, done.GuestEmail));
+        }
+
+        [Fact]
+        public async Task MemberOfAnotherHotel_CannotTouchTheBooking()
+        {
+            var stranger = await Data.AddUserAsync();
+            var guest = await Data.AddUserAsync();
+            var room = await Data.AddRoomTypeAsync();
+            await Data.AddMemberAsync(await Data.AddHotelAsync(), stranger);
+            var booking = await Data.AddBookingAsync(guest, room.Id, Today, Today.AddDays(2));
+            var client = Fixture.CreateClientFor(stranger);
+            var path = $"/api/bookings/{booking.Id}";
+
+            HttpResponseMessage[] responses =
+            [
+                await client.GetAsync($"/api/hotels/{room.HotelId}/bookings", Ct),
+                await client.GetAsync(path, Ct),
+                await client.PostAsync($"{path}/cancel", null, Ct),
+                await client.PostAsync($"{path}/confirm", null, Ct),
+                await client.PostAsJsonAsync($"{path}/check-in", new { roomId = room.RoomIds[0] }, Ct),
+                await client.PostAsync($"{path}/check-out", null, Ct)
+            ];
+
+            Assert.All(responses, r => Assert.Equal(HttpStatusCode.NotFound, r.StatusCode));
+            Assert.Equal(Status.Pending, (await LoadBookingAsync(booking.Id)).Status);
         }
     }
 }
