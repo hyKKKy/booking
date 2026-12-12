@@ -5,6 +5,7 @@ using booking.Entities;
 using booking.Infrastructure;
 using booking.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -17,16 +18,23 @@ namespace booking.Controllers
     {
         private const string InvalidCredentials = "Invalid email or password.";
         private const string EmailTaken = "Email is already taken.";
+        private const string InvalidRefreshToken = "Invalid refresh token.";
 
-        private readonly AppDbContext _context;
-        private readonly IPasswordHasher _passwordHasher;
+        private readonly UserManager<User> _userManager;
+        private readonly ILoginService _loginService;
         private readonly ITokenService _tokenService;
+        private readonly IRefreshTokenService _refreshTokens;
 
-        public AuthController(AppDbContext context, IPasswordHasher passwordHasher, ITokenService tokenService)
+        public AuthController(
+            UserManager<User> userManager,
+            ILoginService loginService,
+            ITokenService tokenService,
+            IRefreshTokenService refreshTokens)
         {
-            _context = context;
-            _passwordHasher = passwordHasher;
+            _userManager = userManager;
+            _loginService = loginService;
             _tokenService = tokenService;
+            _refreshTokens = refreshTokens;
         }
 
         private static UserDto ToDto(User user)
@@ -35,13 +43,20 @@ namespace booking.Controllers
             {
                 Id = user.Id,
                 Name = user.Name,
-                Email = user.Email,
+                Email = user.Email!,
                 Role = user.Role
             };
         }
 
         // Emails are compared in lower case, because PostgreSQL text comparison is case-sensitive.
         private static string NormalizeEmail(string email) => email.ToLowerInvariant();
+
+        private TokenDto Tokens(User user, string refreshToken) => new()
+        {
+            AccessToken = _tokenService.GenerateToken(user),
+            RefreshToken = refreshToken,
+            ExpiresIn = (int)AuthLimits.AccessTokenLifetime.TotalSeconds
+        };
 
         [HttpPost("register")]
         [EnableRateLimiting(RateLimitPolicies.Auth)]
@@ -51,29 +66,38 @@ namespace booking.Controllers
         public async Task<IActionResult> Register(RegisterDto dto, CancellationToken cancellationToken)
         {
             var email = NormalizeEmail(dto.Email);
-
-            bool emailTaken = await _context.Users.AnyAsync(u => u.Email == email, cancellationToken);
-            if (emailTaken)
-            {
-                return Problem(detail: EmailTaken, statusCode: StatusCodes.Status409Conflict);
-            }
-
             User user = new User
             {
                 Name = dto.Name,
                 Email = email,
-                PasswordHash = _passwordHasher.Hash(dto.Password)
+                UserName = email
             };
-            _context.Users.Add(user);
 
+            IdentityResult result;
             try
             {
-                await _context.SaveChangesAsync(cancellationToken);
+                result = await _userManager.CreateAsync(user, dto.Password);
             }
             catch (DbUpdateException ex) when (ex.IsUniqueViolation())
             {
-                // Two registrations with the same email passed the check above together.
+                // Two registrations with the same email passed Identity's check together.
                 return Problem(detail: EmailTaken, statusCode: StatusCodes.Status409Conflict);
+            }
+
+            if (!result.Succeeded)
+            {
+                if (result.Errors.Any(e => e.Code is nameof(IdentityErrorDescriber.DuplicateEmail)
+                        or nameof(IdentityErrorDescriber.DuplicateUserName)))
+                {
+                    return Problem(detail: EmailTaken, statusCode: StatusCodes.Status409Conflict);
+                }
+
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError(error.Code, error.Description);
+                }
+
+                return ValidationProblem(ModelState);
             }
 
             // The new user reads their own profile at /me once signed in.
@@ -82,27 +106,62 @@ namespace booking.Controllers
 
         [HttpPost("login")]
         [EnableRateLimiting(RateLimitPolicies.Auth)]
-        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType<TokenDto>(StatusCodes.Status200OK)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> Login(LoginDto dto, CancellationToken cancellationToken)
         {
-            var email = NormalizeEmail(dto.Email);
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
-
+            var user = await _loginService.CheckCredentialsAsync(NormalizeEmail(dto.Email), dto.Password, cancellationToken);
             if (user == null)
             {
-                _passwordHasher.SpendVerificationTime(dto.Password);
                 return Unauthorized(InvalidCredentials);
             }
 
-            if (!_passwordHasher.Verify(dto.Password, user.PasswordHash))
+            var refreshToken = await _refreshTokens.IssueAsync(user.Id, cancellationToken);
+            return Ok(Tokens(user, refreshToken));
+        }
+
+        [HttpPost("refresh")]
+        [EnableRateLimiting(RateLimitPolicies.Session)]
+        [ProducesResponseType<TokenDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> Refresh(RefreshDto dto, CancellationToken cancellationToken)
+        {
+            var rotation = await _refreshTokens.RotateAsync(dto.RefreshToken, cancellationToken);
+            if (rotation == null)
             {
-                return Unauthorized(InvalidCredentials);
+                return Unauthorized(InvalidRefreshToken);
             }
 
-            string token = _tokenService.GenerateToken(user);
-            return Ok(new { Token = token });
+            return Ok(Tokens(rotation.User, rotation.RefreshToken));
+        }
+
+        // Needs no access token: the client may sign out after it has expired.
+        [HttpPost("logout")]
+        [EnableRateLimiting(RateLimitPolicies.Session)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> Logout(RefreshDto dto, CancellationToken cancellationToken)
+        {
+            await _refreshTokens.RevokeAsync(dto.RefreshToken, cancellationToken);
+            return NoContent();
+        }
+
+        [Authorize]
+        [HttpPost("logout-all")]
+        [EnableRateLimiting(RateLimitPolicies.Session)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> LogoutAll(CancellationToken cancellationToken)
+        {
+            if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            {
+                return Unauthorized();
+            }
+
+            await _refreshTokens.RevokeAllAsync(userId, cancellationToken);
+            return NoContent();
         }
 
         [Authorize]
@@ -117,7 +176,7 @@ namespace booking.Controllers
                 return Unauthorized();
             }
 
-            var user = await _context.Users.FindAsync([userId], cancellationToken);
+            var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null)
             {
                 return NotFound();

@@ -32,6 +32,8 @@ namespace booking.IntegrationTests.Infrastructure
 
         public IServiceProvider Services => _factory!.Services;
 
+        public string ConnectionString => _database.GetConnectionString();
+
         public async ValueTask InitializeAsync()
         {
             await _database.StartAsync();
@@ -162,6 +164,7 @@ namespace booking.IntegrationTests.Infrastructure
 
                 // Rate limits are out of the way for ordinary tests; RateLimitingTests set low ones.
                 builder.UseSetting("RateLimiting:AuthPerMinute", "100000");
+                builder.UseSetting("RateLimiting:SessionPerMinute", "100000");
                 builder.UseSetting("RateLimiting:SearchPerMinute", "100000");
                 builder.UseSetting("RateLimiting:BookingWritePerMinute", "100000");
                 builder.UseSetting("RateLimiting:BookingReadPerMinute", "100000");

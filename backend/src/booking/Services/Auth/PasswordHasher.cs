@@ -16,7 +16,15 @@
 
         public bool Verify(string password, string hash)
         {
-            return BCrypt.Net.BCrypt.Verify(password, hash);
+            try
+            {
+                return BCrypt.Net.BCrypt.Verify(password, hash);
+            }
+            catch (BCrypt.Net.SaltParseException)
+            {
+                // A stored value that is not a BCrypt hash matches no password.
+                return false;
+            }
         }
     }
 }

@@ -18,6 +18,10 @@ namespace booking.Infrastructure
         [Range(1, 1_000_000)]
         public int AuthPerMinute { get; set; } = 10;
 
+        // Refresh and logout: a signed-in client calls them on its own, several users may share an address.
+        [Range(1, 1_000_000)]
+        public int SessionPerMinute { get; set; } = 30;
+
         [Range(1, 1_000_000)]
         public int SearchPerMinute { get; set; } = 60;
 
@@ -31,6 +35,7 @@ namespace booking.Infrastructure
     public static class RateLimitPolicies
     {
         public const string Auth = "auth";
+        public const string Session = "session";
         public const string Search = "search";
         public const string BookingWrite = "booking-write";
         public const string BookingRead = "booking-read";
@@ -52,6 +57,9 @@ namespace booking.Infrastructure
                 // Login and register: counted per IP address, because the caller is not known yet.
                 options.AddPolicy(RateLimitPolicies.Auth, context =>
                     FixedWindow($"auth:{ClientKey(context)}", Limits(context).AuthPerMinute));
+
+                options.AddPolicy(RateLimitPolicies.Session, context =>
+                    FixedWindow($"session:{ClientKey(context)}", Limits(context).SessionPerMinute));
 
                 options.AddPolicy(RateLimitPolicies.Search, context =>
                     FixedWindow($"search:{ClientKey(context)}", Limits(context).SearchPerMinute));

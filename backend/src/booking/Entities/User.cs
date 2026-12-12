@@ -1,13 +1,12 @@
-﻿using booking.Entities.Enums;
+using booking.Entities.Enums;
+using Microsoft.AspNetCore.Identity;
 
 namespace booking.Entities
 {
-    public class User
+    // Id, Email, PasswordHash and the lockout columns come from ASP.NET Core Identity.
+    public class User : IdentityUser<Guid>
     {
-        public Guid Id { get; set; }
         public required string Name { get; set; }
-        public required string Email { get; set; }
-        public required string PasswordHash { get; set; }
         public Role Role { get; set; } = Role.RegularUser;
         public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
     }
