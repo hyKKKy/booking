@@ -4,6 +4,7 @@ import type { Locale } from 'next-intl';
 import { cookies } from 'next/headers';
 
 import { redirect } from '@/i18n/navigation';
+import { ApiError } from '@/lib/api/errors';
 
 import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies, type Tokens } from './cookies';
 
@@ -33,6 +34,16 @@ export async function endSession() {
 
 export function redirectToLogin(locale: Locale, returnTo: string): never {
   return redirect({ href: { pathname: '/login', query: { returnTo } }, locale });
+}
+
+/** For reads of a signed-in page: the API may reject a token whose cookie is still here. */
+export async function signedInRead<T>(read: Promise<T>, locale: Locale, returnTo: string): Promise<T> {
+  try {
+    return await read;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) redirectToLogin(locale, returnTo);
+    throw error;
+  }
 }
 
 export async function requireSession(locale: Locale, returnTo: string) {

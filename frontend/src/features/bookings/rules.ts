@@ -1,4 +1,4 @@
-import type { BookingStatus } from '@/lib/api/queries';
+import type { BookingStatus, PaymentStatus } from '@/lib/api/queries';
 import { today } from '@/lib/dates';
 
 /**
@@ -9,6 +9,18 @@ export function cancellation(status: BookingStatus, checkIn: string, now: Date =
   if (status === 'Pending') return 'allowed';
   if (status !== 'Confirmed') return 'none';
   return today(now) < checkIn ? 'allowed' : 'ask-hotel';
+}
+
+/** Paying is offered only while nothing has reached the provider for this booking. */
+export function canPay(status: BookingStatus, payment: PaymentStatus | undefined) {
+  return status === 'Pending' && (payment === undefined || payment === 'RequiresAction');
+}
+
+/** What cancelling means for the guest's money. */
+export function cancelConsequence(payment: PaymentStatus | undefined) {
+  if (payment === 'Succeeded') return 'refund';
+  if (payment === undefined || payment === 'RequiresAction') return 'nothing-charged';
+  return 'under-review';
 }
 
 /** Whole seconds left of the hold, never negative. */

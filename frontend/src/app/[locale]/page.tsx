@@ -6,6 +6,7 @@ import { SectionHeading } from '@/components/ui/section-heading';
 import { defaultStay, stayQuery } from '@/features/search/params';
 import { SearchForm } from '@/features/search/search-form';
 import { Link } from '@/i18n/navigation';
+import { routing } from '@/i18n/routing';
 
 const CITIES = [
   { key: 'odesa', numeral: 'I', tone: 'bg-ink' },
@@ -19,6 +20,8 @@ const VALUES = ['price', 'cancel', 'hold'] as const;
 export default async function HomePage({ params }: { params: Promise<{ locale: Locale }> }) {
   setRequestLocale((await params).locale);
   const t = await getTranslations('home');
+  // A hotel's city is one free text, so both languages search the same spelling of it.
+  const stored = await getTranslations({ locale: routing.defaultLocale, namespace: 'home' });
   const stay = defaultStay();
 
   return (
@@ -43,7 +46,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
           {CITIES.map(({ key, numeral, tone }) => (
             <li key={key}>
               <Link
-                href={{ pathname: '/search', query: { city: t(`city.${key}`), ...stayQuery(stay) } }}
+                href={{ pathname: '/search', query: { city: stored(`city.${key}`), ...stayQuery(stay) } }}
                 className={`group flex min-h-48 flex-col justify-between p-6 text-paper ${tone}`}
               >
                 <span className="label-caps text-gold-light">{numeral}</span>

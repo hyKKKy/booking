@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Notice } from '@/components/ui/notice';
 import { ActionForm } from '@/features/bookings/action-form';
 import { createBooking } from '@/features/bookings/actions';
 import { lookupProperty } from '@/features/bookings/property-lookup';
@@ -12,6 +13,7 @@ import { Steps } from '@/features/bookings/steps';
 import { StaySummary } from '@/features/bookings/stay-summary';
 import { first, parseStay, stayQuery, type SearchParams } from '@/features/search/params';
 import { Link } from '@/i18n/navigation';
+import { ApiError, errorKey, type ErrorKey } from '@/lib/api/errors';
 import { searchRooms } from '@/lib/api/queries';
 import { requireSession } from '@/lib/auth/session';
 import { isGuid } from '@/lib/guid';
@@ -29,14 +31,22 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
   const query = await searchParams;
   const roomTypeId = first(query.roomTypeId) ?? '';
   const stay = parseStay(query);
-  if (!stay || !isGuid(roomTypeId)) notFound();
+  if (!isGuid(roomTypeId)) notFound();
+  // An old link, for example one followed after signing in the next day.
+  if (!stay) return <StaleStay />;
 
   await requireSession(locale, `/checkout?${new URLSearchParams({ roomTypeId, ...stayQuery(stay) })}`);
 
   const { room, hotel } = await lookupProperty(roomTypeId);
   if (!room || !hotel) notFound();
   // Today's price and availability, not what an old link remembers.
-  const offer = (await searchRooms({ ...stay, city: hotel.city })).find((item) => item.roomTypeId === roomTypeId);
+  let offers;
+  try {
+    offers = await searchRooms({ ...stay, city: hotel.city });
+  } catch (error) {
+    return <Failed error={error instanceof ApiError ? errorKey(error.status) : 'unavailable'} />;
+  }
+  const offer = offers.find((item) => item.roomTypeId === roomTypeId);
   const t = await getTranslations('checkout');
 
   return (
@@ -69,6 +79,34 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
           />
         </>
       )}
+    </div>
+  );
+}
+
+async function StaleStay() {
+  const t = await getTranslations('checkout');
+  const errors = await getTranslations('errors');
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <EmptyState
+        title={errors('invalidStay')}
+        action={
+          <Link href="/search" className={buttonVariants({ variant: 'link' })}>
+            {t('searchAgain')}
+          </Link>
+        }
+      />
+    </div>
+  );
+}
+
+async function Failed({ error }: { error: ErrorKey }) {
+  const errors = await getTranslations('errors');
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <Notice tone="error">{errors(error)}</Notice>
     </div>
   );
 }

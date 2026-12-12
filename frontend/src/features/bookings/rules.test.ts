@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cancellation, formatCountdown, secondsLeft } from './rules';
+import { cancelConsequence, cancellation, canPay, formatCountdown, secondsLeft } from './rules';
 
 const now = new Date('2030-05-01T12:00:00Z');
 
@@ -15,6 +15,22 @@ describe('cancellation', () => {
     ['Expired', '2030-06-01', 'none'],
   ] as const)('%s with check-in %s is %s', (status, checkIn, expected) => {
     expect(cancellation(status, checkIn, now)).toBe(expected);
+  });
+});
+
+describe('money of a booking', () => {
+  it('offers payment only while none has arrived', () => {
+    expect(canPay('Pending', undefined)).toBe(true);
+    expect(canPay('Pending', 'RequiresAction')).toBe(true);
+    expect(canPay('Pending', 'NeedsReview')).toBe(false);
+    expect(canPay('Confirmed', undefined)).toBe(false);
+  });
+
+  it('never says nothing was charged once money is involved', () => {
+    expect(cancelConsequence('Succeeded')).toBe('refund');
+    expect(cancelConsequence('NeedsReview')).toBe('under-review');
+    expect(cancelConsequence('RequiresAction')).toBe('nothing-charged');
+    expect(cancelConsequence(undefined)).toBe('nothing-charged');
   });
 });
 

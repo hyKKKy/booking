@@ -8,13 +8,15 @@ import { Pagination } from '@/components/ui/pagination';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { lookupProperty } from '@/features/bookings/property-lookup';
 import { first, type SearchParams } from '@/features/search/params';
-import { Link } from '@/i18n/navigation';
+import { Link, redirect } from '@/i18n/navigation';
 import { getMyBookings } from '@/lib/api/queries';
-import { requireSession } from '@/lib/auth/session';
+import { requireSession, signedInRead } from '@/lib/auth/session';
 import { toUtcDate } from '@/lib/dates';
 import { moneyFormat } from '@/lib/money';
 
 const PAGE_SIZE = 10;
+// Moments such as "booked on" are shown in the marketplace's time zone; stay dates have none.
+const HOME_TIME_ZONE = 'Europe/Kyiv';
 
 type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<SearchParams> };
 
@@ -30,7 +32,11 @@ export default async function MyBookingsPage({ params, searchParams }: Props) {
 
   const requested = Number(first((await searchParams).page));
   const page = Number.isInteger(requested) && requested >= 1 && requested <= 100_000 ? requested : 1;
-  const { items, totalCount } = await getMyBookings(page, PAGE_SIZE);
+  const { items, totalCount } = await signedInRead(getMyBookings(page, PAGE_SIZE), locale, '/account/bookings');
+  const pageCount = Math.ceil(totalCount / PAGE_SIZE);
+  if (totalCount > 0 && page > pageCount) {
+    redirect({ href: { pathname: '/account/bookings', query: { page: String(pageCount) } }, locale });
+  }
   const bookings = await Promise.all(
     items.map(async (booking) => ({ ...booking, ...(await lookupProperty(booking.roomTypeId)) })),
   );
@@ -61,7 +67,7 @@ export default async function MyBookingsPage({ params, searchParams }: Props) {
                 <p className="text-sm text-muted">
                   {day(booking.checkIn)} — {day(booking.checkOut)}
                 </p>
-                <p className="text-xs text-muted">{t('bookedOn', { date: format.dateTime(new Date(booking.createdAt), { dateStyle: 'medium' }) })}</p>
+                <p className="text-xs text-muted">{t('bookedOn', { date: format.dateTime(new Date(booking.createdAt), { dateStyle: 'medium', timeZone: HOME_TIME_ZONE }) })}</p>
               </div>
               <div className="ml-auto flex flex-col items-end justify-between gap-2">
                 <p className="font-display text-2xl">{format.number(booking.totalPrice, moneyFormat)}</p>
@@ -77,7 +83,7 @@ export default async function MyBookingsPage({ params, searchParams }: Props) {
           ))}
         </ul>
       )}
-      <Pagination page={page} pageCount={Math.ceil(totalCount / PAGE_SIZE)} pathname="/account/bookings" />
+      <Pagination page={page} pageCount={pageCount} pathname="/account/bookings" />
     </div>
   );
 }

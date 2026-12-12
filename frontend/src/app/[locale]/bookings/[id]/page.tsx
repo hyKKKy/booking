@@ -9,12 +9,12 @@ import { ActionForm } from '@/features/bookings/action-form';
 import { cancelBooking, payBooking } from '@/features/bookings/actions';
 import { HoldBanner } from '@/features/bookings/hold-banner';
 import { lookupProperty } from '@/features/bookings/property-lookup';
-import { cancellation } from '@/features/bookings/rules';
+import { cancelConsequence, cancellation, canPay } from '@/features/bookings/rules';
 import { Steps } from '@/features/bookings/steps';
 import { StaySummary } from '@/features/bookings/stay-summary';
 import { Link } from '@/i18n/navigation';
 import { getBooking, getPayment } from '@/lib/api/queries';
-import { requireSession } from '@/lib/auth/session';
+import { requireSession, signedInRead } from '@/lib/auth/session';
 import { isGuid } from '@/lib/guid';
 import { moneyFormat } from '@/lib/money';
 import { isPaymentTestMode } from '@/lib/payments';
@@ -30,17 +30,21 @@ export default async function BookingPage({ params }: Props) {
   const { locale, id } = await params;
   setRequestLocale(locale);
   if (!isGuid(id)) notFound();
-  await requireSession(locale, `/bookings/${id}`);
+  const path = `/bookings/${id}`;
+  await requireSession(locale, path);
 
-  const booking = await getBooking(id);
+  const booking = await signedInRead(getBooking(id), locale, path);
   if (!booking) notFound();
-  const [{ room, hotel }, payment] = await Promise.all([lookupProperty(booking.roomTypeId), getPayment(id)]);
+  const [{ room, hotel }, payment] = await Promise.all([
+    lookupProperty(booking.roomTypeId),
+    signedInRead(getPayment(id), locale, path),
+  ]);
 
   const t = await getTranslations('account');
   const checkout = await getTranslations('checkout');
   const format = await getFormatter();
   const canCancel = cancellation(booking.status, booking.checkIn);
-  const paid = payment?.status === 'Succeeded';
+  const consequence = cancelConsequence(payment?.status);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
@@ -68,7 +72,7 @@ export default async function BookingPage({ params }: Props) {
         </p>
       )}
 
-      {booking.status === 'Pending' && (
+      {canPay(booking.status, payment?.status) && (
         <ActionForm
           action={payBooking}
           fields={{ bookingId: id }}
@@ -87,7 +91,9 @@ export default async function BookingPage({ params }: Props) {
           <div className="flex flex-col gap-3 pt-3">
             <p className="font-display text-lg">{t('cancelQuestion')}</p>
             <p className="text-sm">
-              {paid ? t('cancelPaid', { amount: format.number(payment.amount, moneyFormat) }) : t('cancelUnpaid')}
+              {consequence === 'refund' && t('cancelPaid', { amount: format.number(payment!.amount, moneyFormat) })}
+              {consequence === 'nothing-charged' && t('cancelUnpaid')}
+              {consequence === 'under-review' && t('cancelReview')}
             </p>
             <ActionForm
               action={cancelBooking}

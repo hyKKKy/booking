@@ -26,6 +26,7 @@
   "cancelQuestion": "Cancel this booking?",
   "cancelPaid": "The full amount of {amount} will be refunded.",
   "cancelUnpaid": "The room will be released. Nothing has been charged.",
+  "cancelReview": "Your payment is being checked. Our team will settle the money.",
   "cancelConfirm": "Yes, cancel",
   "cancelling": "Cancelling…",
   "cancelAtHotel": "The stay has started. Ask the hotel to cancel."
