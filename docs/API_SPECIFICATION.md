@@ -43,7 +43,7 @@ The search endpoint is not paginated; it returns at most 100 results.
 | `GET /api/auth/me` | signed-in user | `200` + user | `401`, `404` user no longer exists |
 
 Register body: `name` (2-100 characters), `email` (valid, at most 254), `password` (at least 8 characters and at
-most 72 bytes). Emails are stored and compared in lower case. New users always get the `RegularUser`
+most 72 bytes, not on the list of common passwords). Emails are stored and compared in lower case. New users always get the `RegularUser`
 role; a `role` field in the request is ignored. Login answers the same `401` for an unknown email and for
 a wrong password.
 

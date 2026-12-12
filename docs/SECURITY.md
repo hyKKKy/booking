@@ -5,7 +5,9 @@
 ## Accounts and sessions (implemented)
 
 ASP.NET Core Identity stores users; passwords are BCrypt hashes. See `adr/0001-identity-and-refresh-tokens.md`
-for tokens, rotation, reuse detection and lockout. Refresh tokens are stored as hashes only. The client is
+for tokens, rotation, reuse detection and lockout.
+Registration refuses well-known passwords (ignoring case), using a list embedded in the application, so no
+password is sent to another service. Refresh tokens are stored as hashes only. The client is
 expected to keep them out of reach of page scripts (an HttpOnly cookie set by the web app's server side).
 
 ## Rate limiting (implemented)
@@ -18,6 +20,8 @@ Known limitations (planned work):
 
 - **Lockout can be abused.** Account lockout stops password guessing from rotating addresses, but anyone
   who knows an email can lock that account for 15 minutes.
+- The common-password list is a fixed top list, not a full breach database, and does not catch passwords built
+  from the user's name or email.
 - No email confirmation, password reset or password change yet. Logging out does not cancel an access
   token that was already issued (at most 15 minutes).
 - **Shared addresses share a counter.** Behind a reverse proxy, a Unix socket, or carrier NAT many users
