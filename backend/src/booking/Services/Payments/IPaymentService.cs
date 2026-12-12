@@ -1,0 +1,14 @@
+using booking.Common;
+using booking.DTOs.Payments;
+
+namespace booking.Services.Payments
+{
+    public interface IPaymentService
+    {
+        // Starts paying a pending booking, or returns the payment already started for it.
+        Task<Result<PaymentDto>> StartAsync(Guid bookingId, Actor actor, CancellationToken cancellationToken);
+
+        // The payment of a booking, for its guest, its hotel or an admin.
+        Task<Result<PaymentDto>> GetAsync(Guid bookingId, Actor actor, CancellationToken cancellationToken);
+    }
+}

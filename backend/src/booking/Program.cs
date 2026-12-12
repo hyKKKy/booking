@@ -9,6 +9,7 @@ using System.Text;
 using booking.Infrastructure;
 using booking.Services.Auth;
 using booking.Services.Inventory;
+using booking.Services.Payments;
 using booking.Services.Rooms;
 using booking.Services.Bookings;
 using booking.Services.Pricing;
@@ -58,6 +59,12 @@ builder.Services.AddOptions<BookingOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddHostedService<HoldExpiryService>();
+builder.Services.AddOptions<PaymentOptions>()
+    .BindConfiguration(PaymentOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<IPaymentGateway, FakePaymentGateway>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

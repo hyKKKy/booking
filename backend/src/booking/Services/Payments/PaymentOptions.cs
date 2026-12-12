@@ -1,0 +1,19 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace booking.Services.Payments
+{
+    // Configuration section "Payments".
+    public class PaymentOptions
+    {
+        public const string SectionName = "Payments";
+
+        // Prices have no currency of their own yet: the whole platform uses one.
+        [Required, StringLength(3, MinimumLength = 3)]
+        public string Currency { get; set; } = "UAH";
+
+        // Secret that signs the provider's webhooks. Without one a random secret is made at startup,
+        // so no request from outside can pass as the provider.
+        [MinLength(32)]
+        public string? WebhookSecret { get; set; }
+    }
+}

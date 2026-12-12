@@ -20,6 +20,7 @@ namespace booking.Data
         public DbSet<PriceOverride> PriceOverrides => Set<PriceOverride>();
         public DbSet<InventoryDay> InventoryDays => Set<InventoryDay>();
         public DbSet<HotelMember> HotelMembers => Set<HotelMember>();
+        public DbSet<Payment> Payments => Set<Payment>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -33,6 +34,20 @@ namespace booking.Data
                 hotel.Property(h => h.City).HasMaxLength(HotelLimits.CityMax);
                 hotel.Property(h => h.Description).HasMaxLength(HotelLimits.DescriptionMax);
                 hotel.Property(h => h.Status).HasConversion<string>().HasMaxLength(20);
+            });
+            modelBuilder.Entity<Payment>(payment =>
+            {
+                payment.Property(p => p.Provider).HasMaxLength(20);
+                payment.Property(p => p.ProviderPaymentId).HasMaxLength(100);
+                payment.Property(p => p.CheckoutUrl).HasMaxLength(500);
+                payment.Property(p => p.Currency).HasMaxLength(3);
+                payment.Property(p => p.Amount).HasPrecision(18, 2);
+                payment.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
+                payment.Property(p => p.RowVersion).IsRowVersion();
+                payment.HasOne(p => p.Booking).WithMany().HasForeignKey(p => p.BookingId).OnDelete(DeleteBehavior.Restrict);
+                payment.HasIndex(p => new { p.Provider, p.ProviderPaymentId }).IsUnique();
+                // One payment per booking: a second one could charge the guest twice.
+                payment.HasIndex(p => p.BookingId).IsUnique();
             });
             modelBuilder.Entity<HotelMember>(member =>
             {
