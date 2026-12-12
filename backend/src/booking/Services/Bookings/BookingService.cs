@@ -7,26 +7,36 @@ using booking.Entities.Enums;
 using booking.Services.Inventory;
 using booking.Services.Pricing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace booking.Services.Bookings
 {
     public class BookingService : IBookingService
     {
+        // One sweep handles this many holds; the rest wait for the next one.
+        private const int ExpiryBatchSize = 100;
+
         private readonly AppDbContext _context;
         private readonly IInventoryService _inventory;
         private readonly IPricingService _pricingService;
         private readonly TimeProvider _timeProvider;
+        private readonly BookingOptions _options;
+        private readonly ILogger<BookingService> _logger;
 
         public BookingService(
             AppDbContext context,
             IInventoryService inventory,
             IPricingService pricingService,
-            TimeProvider timeProvider)
+            TimeProvider timeProvider,
+            IOptions<BookingOptions> options,
+            ILogger<BookingService> logger)
         {
             _context = context;
             _inventory = inventory;
             _pricingService = pricingService;
             _timeProvider = timeProvider;
+            _options = options.Value;
+            _logger = logger;
         }
 
         public async Task<Result<BookingDto>> CreateAsync(
@@ -65,6 +75,7 @@ namespace booking.Services.Bookings
                 return Result<BookingDto>.Failure(price.Error!.Type, price.Error.Message);
             }
 
+            var now = _timeProvider.GetUtcNow();
             var newBooking = new Booking
             {
                 UserId = userId,
@@ -72,7 +83,8 @@ namespace booking.Services.Bookings
                 CheckIn = dto.CheckIn,
                 CheckOut = dto.CheckOut,
                 TotalPrice = price.Value,
-                CreatedAt = _timeProvider.GetUtcNow()
+                CreatedAt = now,
+                HoldExpiresAt = now.AddMinutes(_options.HoldMinutes)
             };
             _context.Bookings.Add(newBooking);
             await _context.SaveChangesAsync(cancellationToken);
@@ -95,7 +107,8 @@ namespace booking.Services.Bookings
                     CheckOut = b.CheckOut,
                     Status = b.Status,
                     TotalPrice = b.TotalPrice,
-                    CreatedAt = b.CreatedAt
+                    CreatedAt = b.CreatedAt,
+                    HoldExpiresAt = b.HoldExpiresAt
                 })
                 .ToPagedAsync(paging, cancellationToken);
         }
@@ -149,7 +162,7 @@ namespace booking.Services.Bookings
                 return Result.Failure(ErrorType.NotFound, BookingNotFound(id));
             }
 
-            var confirmed = found.Confirm();
+            var confirmed = found.Confirm(_timeProvider.GetUtcNow());
             if (!confirmed.IsSuccess)
             {
                 return confirmed;
@@ -158,6 +171,52 @@ namespace booking.Services.Bookings
             return await SaveStatusChangeAsync(
                 () => _inventory.ConfirmHoldAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken),
                 cancellationToken);
+        }
+
+        public async Task<int> ExpireHoldsAsync(CancellationToken cancellationToken)
+        {
+            var now = _timeProvider.GetUtcNow();
+            var due = await _context.Bookings
+                .Where(b => b.Status == Status.Pending && b.HoldExpiresAt <= now)
+                .OrderBy(b => b.HoldExpiresAt)
+                .Select(b => b.Id)
+                .Take(ExpiryBatchSize)
+                .ToListAsync(cancellationToken);
+
+            int expired = 0;
+            foreach (var id in due)
+            {
+                try
+                {
+                    if (await TryExpireAsync(id, now, cancellationToken))
+                    {
+                        expired++;
+                    }
+                }
+                catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+                {
+                    // One broken booking must not keep every later one from expiring.
+                    _logger.LogError(exception, "Booking {BookingId} could not be expired.", id);
+                }
+            }
+
+            return expired;
+        }
+
+        // Each booking in its own transaction, so one failure does not undo the others.
+        private async Task<bool> TryExpireAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
+        {
+            _context.ChangeTracker.Clear();
+            var found = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+            if (found == null || !found.Expire(now).IsSuccess)
+            {
+                return false;
+            }
+
+            var saved = await SaveStatusChangeAsync(
+                () => _inventory.ReleaseHeldAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken),
+                cancellationToken);
+            return saved.IsSuccess;
         }
 
         // Someone else's booking is reported as missing, so its existence is not revealed.
@@ -202,7 +261,8 @@ namespace booking.Services.Bookings
                 CheckOut = source.CheckOut,
                 Status = source.Status,
                 TotalPrice = source.TotalPrice,
-                CreatedAt = source.CreatedAt
+                CreatedAt = source.CreatedAt,
+                HoldExpiresAt = source.HoldExpiresAt
             };
         }
     }

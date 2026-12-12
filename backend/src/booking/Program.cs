@@ -50,6 +50,11 @@ builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddOptions<BookingOptions>()
+    .BindConfiguration(BookingOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHostedService<HoldExpiryService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

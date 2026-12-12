@@ -14,5 +14,8 @@ namespace booking.Services.Bookings
         Task<Result> CancelAsync(Guid id, Guid userId, bool isAdmin, CancellationToken cancellationToken);
 
         Task<Result> ConfirmAsync(Guid id, CancellationToken cancellationToken);
+
+        // Expires pending bookings past their deadline and returns how many.
+        Task<int> ExpireHoldsAsync(CancellationToken cancellationToken);
     }
 }

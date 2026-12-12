@@ -101,6 +101,9 @@ namespace booking.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("HoldExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("RoomId")
                         .HasColumnType("uuid");
 
@@ -125,6 +128,9 @@ namespace booking.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("HoldExpiresAt")
+                        .HasFilter("\"Status\" = 'Pending'");
 
                     b.HasIndex("RoomId");
 

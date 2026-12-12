@@ -128,6 +128,11 @@ namespace booking.Data
                     "CK_InventoryDays_NotOversold",
                     "\"Booked\" >= 0 AND \"Held\" >= 0 AND \"Booked\" + \"Held\" <= \"Total\""));
             });
+
+            // For the sweep that expires pending bookings.
+            modelBuilder.Entity<Booking>()
+                .HasIndex(b => b.HoldExpiresAt)
+                .HasFilter("\"Status\" = 'Pending'");
         }
     }
 }

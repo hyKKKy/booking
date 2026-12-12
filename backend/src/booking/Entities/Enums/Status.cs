@@ -6,6 +6,7 @@ namespace booking.Entities.Enums
         Confirmed,
         Cancelled,
         CheckedIn,
-        CheckedOut
+        CheckedOut,
+        Expired
     }
 }

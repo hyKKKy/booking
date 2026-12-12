@@ -91,7 +91,8 @@ namespace booking.IntegrationTests.Infrastructure
                 CheckOut = checkOut,
                 Status = status,
                 TotalPrice = 100m,
-                CreatedAt = fixture.Time.GetUtcNow()
+                CreatedAt = fixture.Time.GetUtcNow(),
+                HoldExpiresAt = status == Status.Pending ? fixture.Time.GetUtcNow().AddDays(1) : null
             };
             var held = status == Status.Pending ? 1 : 0;
             var booked = status is Status.Confirmed or Status.CheckedIn ? 1 : 0;

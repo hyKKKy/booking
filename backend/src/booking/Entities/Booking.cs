@@ -25,17 +25,26 @@ namespace booking.Entities
         public Status Status { get; set; } = Status.Pending;
         public decimal TotalPrice { get; set; }
         public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+        // Set only while the booking is Pending: after this moment its room is released.
+        public DateTimeOffset? HoldExpiresAt { get; set; }
         // Maps to the PostgreSQL xmin system column: it changes on every update of the row.
         public uint RowVersion { get; set; }
 
-        public Result Confirm()
+        public Result Confirm(DateTimeOffset now)
         {
             if (Status != Status.Pending)
             {
                 return Refuse("Only a pending booking can be confirmed");
             }
 
+            // The sweep may not have run yet; the deadline still counts.
+            if (HoldExpiresAt <= now)
+            {
+                return Result.Failure(ErrorType.Conflict, "The hold of this booking has expired.");
+            }
+
             Status = Status.Confirmed;
+            HoldExpiresAt = null;
             return Result.Success();
         }
 
@@ -47,6 +56,19 @@ namespace booking.Entities
             }
 
             Status = Status.Cancelled;
+            HoldExpiresAt = null;
+            return Result.Success();
+        }
+
+        public Result Expire(DateTimeOffset now)
+        {
+            if (Status != Status.Pending || HoldExpiresAt is null || HoldExpiresAt > now)
+            {
+                return Refuse("Only a pending booking with a passed deadline can expire");
+            }
+
+            Status = Status.Expired;
+            HoldExpiresAt = null;
             return Result.Success();
         }
 

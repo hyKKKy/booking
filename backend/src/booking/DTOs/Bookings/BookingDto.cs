@@ -15,5 +15,7 @@ namespace booking.DTOs.Bookings
 
         public decimal TotalPrice { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
+        // While pending: the moment the room is released unless the booking is confirmed.
+        public DateTimeOffset? HoldExpiresAt { get; set; }
     }
 }
