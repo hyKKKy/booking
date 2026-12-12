@@ -5,6 +5,7 @@ import type auth from '../messages/en/auth.json';
 import type checkout from '../messages/en/checkout.json';
 import type common from '../messages/en/common.json';
 import type errors from '../messages/en/errors.json';
+import type extranet from '../messages/en/extranet.json';
 import type home from '../messages/en/home.json';
 import type property from '../messages/en/property.json';
 import type search from '../messages/en/search.json';
@@ -18,6 +19,7 @@ declare module 'next-intl' {
       checkout: typeof checkout;
       common: typeof common;
       errors: typeof errors;
+      extranet: typeof extranet;
       home: typeof home;
       property: typeof property;
       search: typeof search;

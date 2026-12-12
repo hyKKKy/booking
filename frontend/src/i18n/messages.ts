@@ -1,6 +1,6 @@
 import type { Locale } from './routing';
 
-export const namespaces = ['common', 'home', 'search', 'property', 'checkout', 'account', 'auth', 'errors'] as const;
+export const namespaces = ['common', 'home', 'search', 'property', 'checkout', 'account', 'auth', 'errors', 'extranet'] as const;
 
 export async function loadMessages(locale: Locale) {
   const entries = await Promise.all(
