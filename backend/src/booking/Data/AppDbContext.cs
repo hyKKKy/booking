@@ -1,10 +1,12 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using booking.Common;
 using booking.Entities;
 
 namespace booking.Data
 {
-    public class AppDbContext : DbContext
+    public class AppDbContext : IdentityUserContext<User, Guid>
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
@@ -12,7 +14,7 @@ namespace booking.Data
 
         public DbSet<Booking> Bookings => Set<Booking>();
         public DbSet<Room> Rooms => Set<Room>();
-        public DbSet<User> Users => Set<User>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
         public DbSet<Hotel> Hotels => Set<Hotel>();
         public DbSet<RoomType> RoomTypes => Set<RoomType>();
         public DbSet<PriceOverride> PriceOverrides => Set<PriceOverride>();
@@ -38,14 +40,34 @@ namespace booking.Data
                 .Property(r => r.Number)
                 .HasMaxLength(RoomLimits.NumberMax);
 
+            // Identity's own tables, under names that match the rest of the schema.
+            modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("UserClaims");
+            modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("UserLogins");
+            modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("UserTokens");
+
             modelBuilder.Entity<User>(user =>
             {
                 user.Property(u => u.Name).HasMaxLength(UserLimits.NameMax);
-                user.Property(u => u.Email).HasMaxLength(UserLimits.EmailMax);
+                user.Property(u => u.Email).HasMaxLength(UserLimits.EmailMax).IsRequired();
+                user.Property(u => u.NormalizedEmail).HasMaxLength(UserLimits.EmailMax);
+                user.Property(u => u.UserName).HasMaxLength(UserLimits.EmailMax);
+                user.Property(u => u.NormalizedUserName).HasMaxLength(UserLimits.EmailMax);
                 user.HasIndex(u => u.Email).IsUnique();
                 // The API lower-cases emails; the database refuses anything else, so a write that
                 // skips the API cannot create an account that can never sign in.
-                user.ToTable(t => t.HasCheckConstraint("CK_Users_Email_Lowercase", "\"Email\" = lower(\"Email\")"));
+                user.ToTable("Users", t => t.HasCheckConstraint("CK_Users_Email_Lowercase", "\"Email\" = lower(\"Email\")"));
+            });
+
+            modelBuilder.Entity<RefreshToken>(token =>
+            {
+                token.Property(t => t.TokenHash).HasMaxLength(64);
+                token.HasIndex(t => t.TokenHash).IsUnique();
+                token.HasIndex(t => t.FamilyId);
+                token.HasIndex(t => t.UserId);
+                token.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(t => t.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<RoomType>()
                 .HasIndex(rt => new { rt.HotelId, rt.Name })

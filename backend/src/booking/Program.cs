@@ -1,4 +1,7 @@
-﻿using booking.Data;
+﻿using booking.Common;
+using booking.Data;
+using booking.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -19,6 +22,27 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connect
 
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+builder.Services.AddScoped<ILoginService, LoginService>();
+
+// Registered before AddIdentityCore, which would otherwise add Identity's own hasher.
+builder.Services.AddScoped<IPasswordHasher<User>, BcryptPasswordHasher>();
+builder.Services.AddIdentityCore<User>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.User.AllowedUserNameCharacters = string.Empty; // the user name is the email
+        // Password rules live in RegisterDto; Identity must not add its own.
+        options.Password.RequiredLength = UserLimits.PasswordMin;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequiredUniqueChars = 1;
+        // LoginService does the counting itself; these keep Identity's own lockout calls consistent with it.
+        options.Lockout.MaxFailedAccessAttempts = AuthLimits.MaxFailedLogins;
+        options.Lockout.DefaultLockoutTimeSpan = AuthLimits.LockoutDuration;
+    })
+    .AddEntityFrameworkStores<AppDbContext>();
 builder.Services.AddScoped<IPricingService, PricingService>();
 builder.Services.AddScoped<IAvailabilityService, AvailabilityService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
@@ -33,6 +57,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuer = true,
             ValidateAudience = true,
             ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
             ValidateIssuerSigningKey = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],

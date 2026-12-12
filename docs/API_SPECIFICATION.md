@@ -11,11 +11,12 @@ Requests are limited per minute (fixed window). Over the limit the API answers `
 | Area | Applies to | Counted per | Default |
 |---|---|---|---|
 | auth | `POST /api/auth/login`, `POST /api/auth/register` (shared counter) | client IP address | 10 / min |
+| session | `POST /api/auth/refresh`, `logout`, `logout-all` (shared counter) | client IP address | 30 / min |
 | search | `GET /api/search/room-types` | client IP address | 60 / min |
 | booking, writes | create, cancel, confirm | signed-in user (IP address if not signed in) | 10 / min |
 | booking, reads | `GET /api/bookings/my`, `GET /api/bookings/{id}` | signed-in user (IP address if not signed in) | 60 / min |
 
-The limits come from the `RateLimiting` configuration section (`AuthPerMinute`, `SearchPerMinute`,
+The limits come from the `RateLimiting` configuration section (`AuthPerMinute`, `SessionPerMinute`, `SearchPerMinute`,
 `BookingWritePerMinute`, `BookingReadPerMinute`); a value below 1 stops the application at startup.
 IPv6 clients are counted per /64 network. Behind a reverse proxy the client address is the proxy's until
 forwarded headers are configured with explicit known proxies. Any unhandled error returns `500` with a `ProblemDetails` body that holds only a
@@ -35,13 +36,24 @@ The search endpoint is not paginated; it returns at most 100 results.
 | Method and route | Access | Success | Errors |
 |---|---|---|---|
 | `POST /api/auth/register` | anyone | `201` + user (`Location`: `/api/auth/me`) | `400` invalid input, `409` email already used |
-| `POST /api/auth/login` | anyone | `200` + `{ "token": "..." }` | `400` missing or oversized values, `401` wrong email or password |
+| `POST /api/auth/login` | anyone | `200` + tokens | `400` missing or oversized values, `401` wrong email, wrong password or locked account |
+| `POST /api/auth/refresh` | anyone with a refresh token | `200` + new tokens | `400` missing value, `401` unknown, used, revoked or expired token |
+| `POST /api/auth/logout` | anyone with a refresh token | `204` (also for unknown tokens) | `400` missing value |
+| `POST /api/auth/logout-all` | signed-in user | `204` | `401` |
 | `GET /api/auth/me` | signed-in user | `200` + user | `401`, `404` user no longer exists |
 
 Register body: `name` (2-100 characters), `email` (valid, at most 254), `password` (at least 8 characters and at
 most 72 bytes). Emails are stored and compared in lower case. New users always get the `RegularUser`
 role; a `role` field in the request is ignored. Login answers the same `401` for an unknown email and for
 a wrong password.
+
+Tokens: `{ "accessToken": "...", "refreshToken": "...", "tokenType": "Bearer", "expiresIn": 900 }`.
+The access token is a JWT that lasts 15 minutes. The refresh token lasts 14 days and works **once**: every
+refresh returns a new one, but a login ends 30 days after it started, however often it is refreshed. Using an old one again ends that whole login, so a client must not send two
+refreshes with the same token at the same time. `refresh` and `logout` take `{ "refreshToken": "..." }`.
+
+After 5 wrong passwords the account is locked for 15 minutes; during that time the answer is the same
+`401` as for a wrong password.
 
 User response: `{ "id": "...", "name": "...", "email": "...", "role": "RegularUser" }`. It never contains
 the password hash.

@@ -158,7 +158,7 @@ namespace booking.IntegrationTests
             await RegisterAsync();
 
             var login = await LoginAsync("guest@example.test", GoodPassword);
-            var token = (await login.Content.ReadFromJsonAsync<Dictionary<string, string>>(Ct))!["token"];
+            var token = (await login.Content.ReadFromJsonAsync<TokenDto>(Ct))!.AccessToken;
             var client = Fixture.CreateAnonymousClient();
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             var me = await client.GetAsync("/api/auth/me", Ct);

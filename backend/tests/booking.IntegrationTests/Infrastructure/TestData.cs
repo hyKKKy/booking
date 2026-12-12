@@ -10,10 +10,15 @@ namespace booking.IntegrationTests.Infrastructure
     {
         public async Task<User> AddUserAsync(Role role = Role.RegularUser)
         {
+            var email = $"{Guid.NewGuid():N}@example.test";
             var user = new User
             {
                 Name = "Test User",
-                Email = $"{Guid.NewGuid():N}@example.test",
+                Email = email,
+                UserName = email,
+                NormalizedEmail = email.ToUpperInvariant(),
+                NormalizedUserName = email.ToUpperInvariant(),
+                SecurityStamp = Guid.NewGuid().ToString(),
                 PasswordHash = "not-a-real-hash",
                 Role = role
             };

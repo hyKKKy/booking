@@ -14,6 +14,8 @@
 - Migration from SQL Server to PostgreSQL 17 (Npgsql, `xmin`, SQLSTATE `23505`, new initial migration)
 - Validation limits as constants; `varchar(n)` columns; auth input validation (`201`/`409`, lower-cased emails, `UserDto`); pagination of list endpoints
 - Upgrade to .NET 10 (EF Core 10, Npgsql 10, Microsoft.OpenApi 2; .NET 10 SDK required)
+- Rate limiting and global exception handling
+- ASP.NET Core Identity, 15-minute access tokens, rotating refresh tokens with reuse detection, account lockout
 
 ## Next
 

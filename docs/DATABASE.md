@@ -54,3 +54,9 @@ data migration, so an existing LocalDB database is not carried over.
   and compared, and a CHECK constraint (`"Email" = lower("Email")`) makes the database refuse anything else. Room type names that differ only in case are still different.
 - `DateTimeOffset` values are stored in UTC, and Npgsql refuses to write one with a non-zero offset.
   Use `TimeProvider.GetUtcNow()` or `DateTimeOffset.UtcNow`.
+
+## Identity and refresh tokens
+
+Users are Identity users stored in `Users` (with `UserClaims`, `UserLogins`, `UserTokens`, unused so far).
+`RefreshTokens` holds the hash, user, family, creation, expiry, use and revocation times; `TokenHash` is unique.
+Migration `AddIdentityAndRefreshTokens` fills the Identity columns for accounts that already existed.

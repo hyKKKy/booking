@@ -19,7 +19,7 @@ namespace booking.Services.Auth
             var claims = new[]
             {
                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-               new Claim(ClaimTypes.Email, user.Email),
+               new Claim(ClaimTypes.Email, user.Email!),
                new Claim(ClaimTypes.Role, user.Role.ToString())
            };
 
@@ -30,7 +30,7 @@ namespace booking.Services.Auth
                 issuer: _configuration["Jwt:Issuer"],
                 audience: _configuration["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddHours(1),
+                expires: DateTime.UtcNow.Add(AuthLimits.AccessTokenLifetime),
                 signingCredentials: creds
             );
 

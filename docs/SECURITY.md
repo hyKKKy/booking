@@ -2,6 +2,12 @@
 
 > Partly filled in. Authentication, roles and resource ownership checks are still to be described here.
 
+## Accounts and sessions (implemented)
+
+ASP.NET Core Identity stores users; passwords are BCrypt hashes. See `adr/0001-identity-and-refresh-tokens.md`
+for tokens, rotation, reuse detection and lockout. Refresh tokens are stored as hashes only. The client is
+expected to keep them out of reach of page scripts (an HttpOnly cookie set by the web app's server side).
+
 ## Rate limiting (implemented)
 
 Fixed one-minute windows, in memory, per application instance. Limits and counters are listed in
@@ -10,9 +16,10 @@ Fixed one-minute windows, in memory, per application instance. Limits and counte
 
 Known limitations (planned work):
 
-- **No per-account throttling.** Login attempts are counted per IP address, so an attacker who rotates
-  addresses can still guess passwords for one account. Identity lockout or a failed-login limiter per
-  email (with backoff, not a hard lockout) is planned.
+- **Lockout can be abused.** Account lockout stops password guessing from rotating addresses, but anyone
+  who knows an email can lock that account for 15 minutes.
+- No email confirmation, password reset or password change yet. Logging out does not cancel an access
+  token that was already issued (at most 15 minutes).
 - **Shared addresses share a counter.** Behind a reverse proxy, a Unix socket, or carrier NAT many users
   have the same address; one abuser can then block login for all of them. Forwarded headers with
   explicit known proxies must be configured before deploying behind a proxy.
