@@ -1,7 +1,7 @@
 # API Specification
 
 The full schema is in Swagger. This document describes access rules and response codes.
-Only the auth, search and booking endpoints are documented so far.
+Field-level details of the catalog endpoints are in Swagger.
 
 ## Rate limiting and errors
 
@@ -15,9 +15,10 @@ Requests are limited per minute (fixed window). Over the limit the API answers `
 | search | `GET /api/search/room-types` | client IP address | 60 / min |
 | booking, writes | create, cancel, confirm, check-in, check-out | signed-in user (IP address if not signed in) | 10 / min |
 | booking, reads | `GET /api/bookings/my`, `GET /api/bookings/{id}` | signed-in user (IP address if not signed in) | 60 / min |
+| partner writes | changes to hotels, room types, rooms, prices and members | signed-in user | 30 / min |
 
 The limits come from the `RateLimiting` configuration section (`AuthPerMinute`, `SessionPerMinute`, `SearchPerMinute`,
-`BookingWritePerMinute`, `BookingReadPerMinute`); a value below 1 stops the application at startup.
+`BookingWritePerMinute`, `BookingReadPerMinute`, `PartnerWritePerMinute`); a value below 1 stops the application at startup.
 IPv6 clients are counted per /64 network. Behind a reverse proxy the client address is the proxy's until
 forwarded headers are configured with explicit known proxies. Any unhandled error returns `500` with a `ProblemDetails` body that holds only a
 `traceId`; the exception text is logged, never returned.
@@ -99,11 +100,11 @@ All endpoints require a JWT. Errors are returned as `ProblemDetails`.
 |---|---|---|---|
 | `POST /api/bookings` | signed-in user | `201` + booking | `400` invalid stay, `401`, `404` unknown room type, `409` sold out |
 | `GET /api/bookings/my` | signed-in user | `200` list, newest first | `401` |
-| `GET /api/bookings/{id}` | owner or admin | `200` | `401`, `404` |
-| `POST /api/bookings/{id}/cancel` | owner or admin | `204` | `401`, `404`, `409` status does not allow it |
-| `POST /api/bookings/{id}/confirm` | admin | `204` | `401`, `403`, `404`, `409` not pending or hold expired |
-| `POST /api/bookings/{id}/check-in` | admin | `204` | `400` room of another type, `401`, `403`, `404` unknown booking or room, `409` not confirmed, outside the stay or room occupied |
-| `POST /api/bookings/{id}/check-out` | admin | `204` | `401`, `403`, `404`, `409` not checked in |
+| `GET /api/bookings/{id}` | guest, hotel member or admin | `200` | `401`, `404` |
+| `POST /api/bookings/{id}/cancel` | guest, hotel member or admin | `204` | `401`, `404`, `409` status does not allow it |
+| `POST /api/bookings/{id}/confirm` | hotel member or admin | `204` | `401`, `404`, `409` not pending or hold expired |
+| `POST /api/bookings/{id}/check-in` | hotel member or admin | `204` | `400` room of another type, `401`, `404` unknown booking or room, `409` not confirmed, outside the stay or room occupied |
+| `POST /api/bookings/{id}/check-out` | hotel member or admin | `204` | `401`, `404`, `409` not checked in |
 
 Request body of `POST /api/bookings` (dates are `yyyy-MM-dd`):
 
@@ -133,3 +134,29 @@ check-in; `holdExpiresAt` only while pending. The check-in body is `{ "roomId": 
 `PUT /api/rooms/{id}` additionally returns `409` when the room cannot leave its current type
 (see [business rules](BUSINESS_RULES.md)). `PUT /api/roomtypes/{id}` returns `409` when it loses
 a race with another edit of the same room type.
+
+## Hotels and partners
+
+"Member" is an owner or manager of the hotel concerned; admins can do everything a member can. A caller who may
+not manage something gets `404`, as for an unknown id.
+
+| Method and route | Access | Success | Errors |
+|---|---|---|---|
+| `GET /api/hotels`, `GET /api/hotels/{id}` | anyone (active hotels; members also read their own by id) | `200` | `404` |
+| `GET /api/hotels?status=PendingReview` | admin, for the review queue | `200` | |
+| `GET /api/hotels/my` | signed-in user | `200`, hotels they are a member of | `401` |
+| `POST /api/hotels` | signed-in user | `201` + hotel | `400`, `401` |
+| `PUT /api/hotels/{id}` | member | `204` | `400`, `401`, `404` |
+| `POST /api/hotels/{id}/approve`, `/suspend` | admin | `204` | `401`, `403`, `404`, `409` already in that status |
+| `POST`, `PUT /api/roomtypes`; `GET`, `POST`, `PUT /api/rooms` | member (the room list shows only their rooms) | as before | `404` not theirs |
+| `GET /api/hotels/{id}/bookings?status=` | member | `200`, latest arrivals first, paginated | `401`, `404` |
+| `GET /api/hotels/{id}/members` | owner | `200` | `401`, `403` manager, `404` |
+| `POST /api/hotels/{id}/members` | owner | `201` + member | `400`, `403`, `404` hotel or email, `409` already a member |
+| `DELETE /api/hotels/{id}/members/{userId}` | owner | `204` | `403`, `404`, `409` last owner |
+| `GET /api/roomtypes/{id}/prices?from=&to=` | member | `200`, overridden nights only | `400`, `404` |
+| `PUT /api/roomtypes/{id}/prices` | member | `204` | `400`, `404` |
+| `DELETE /api/roomtypes/{id}/prices?from=&to=` | member | `204` | `400`, `404` |
+
+Member body: `{ "email": "...", "role": "Manager" }`. Price body: `{ "from": "2030-05-01", "to": "2030-05-04",
+"price": 150.00 }`; `to` is not included. A hotel booking is a booking plus `guestName` and `guestEmail`, both
+`null` once the booking is no longer active.
