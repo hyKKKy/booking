@@ -1,0 +1,26 @@
+{
+  "form": { "label": "Find a stay", "city": "Where to", "checkIn": "Check-in", "checkOut": "Check-out", "guests": "Guests", "submit": "Search" },
+  "metaTitle": "Search",
+  "title": "{city}: {count, plural, one {# option} other {# options}}",
+  "summary": "{nights} · {guests}",
+  "start": "Choose a city and dates to see available rooms",
+  "empty": "No free rooms in {city} for these dates",
+  "emptyFiltered": "No rooms match this price range",
+  "clearFilters": "Clear filters",
+  "filters": "Filters",
+  "priceRange": "Price for the whole stay, UAH",
+  "min": "From",
+  "max": "To",
+  "apply": "Apply",
+  "sort": "Sort by",
+  "sortPriceAsc": "Cheapest first",
+  "sortPriceDesc": "Most expensive first",
+  "capacity": "Up to {count, plural, one {# guest} other {# guests}}",
+  "left": "{count, plural, one {Only # room left} other {# rooms available}}",
+  "view": "View",
+  "errors": {
+    "city": "Enter a city of at least 2 characters",
+    "dates": "Choose a check-in date from today on, and a check-out date 1–30 nights later",
+    "guests": "Choose from 1 to 10 guests"
+  }
+}

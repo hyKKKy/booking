@@ -1,0 +1,22 @@
+{
+  "breadcrumbs": "Breadcrumbs",
+  "home": "Home",
+  "kicker": "Hotel · {city}",
+  "about": "About",
+  "rooms": "Rooms",
+  "chooseDates": "Choose dates to see prices and availability",
+  "room": "Room type",
+  "upTo": "Up to {count, plural, one {# guest} other {# guests}}",
+  "perNightFrom": "Base price per night",
+  "action": "Action",
+  "select": "Select",
+  "selected": "Selected",
+  "unavailable": "Not available for these dates and guests",
+  "noRooms": "This property has no room types yet",
+  "yourChoice": "Your choice",
+  "total": "Total",
+  "reserve": "Reserve",
+  "holdNote": "The room is held for you for 15 minutes while you pay.",
+  "cancellation": "Free cancellation before the check-in date",
+  "changeDates": "Check availability"
+}

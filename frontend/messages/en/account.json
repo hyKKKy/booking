@@ -1,0 +1,32 @@
+{
+  "title": "My bookings",
+  "empty": "You have no bookings yet",
+  "findStay": "Find a stay",
+  "details": "Details",
+  "bookedOn": "Booked on {date}",
+  "unknownProperty": "Property unavailable",
+  "booking": "Booking",
+  "status": {
+    "Pending": "Awaiting payment",
+    "Confirmed": "Confirmed",
+    "Cancelled": "Cancelled",
+    "CheckedIn": "Checked in",
+    "CheckedOut": "Completed",
+    "Expired": "Expired"
+  },
+  "payment": {
+    "label": "Payment",
+    "RequiresAction": "Not paid yet",
+    "Succeeded": "Paid",
+    "NeedsReview": "Being checked by our team",
+    "RefundPending": "Refund in progress",
+    "Refunded": "Refunded"
+  },
+  "cancel": "Cancel booking",
+  "cancelQuestion": "Cancel this booking?",
+  "cancelPaid": "The full amount of {amount} will be refunded.",
+  "cancelUnpaid": "The room will be released. Nothing has been charged.",
+  "cancelConfirm": "Yes, cancel",
+  "cancelling": "Cancelling…",
+  "cancelAtHotel": "The stay has started. Ask the hotel to cancel."
+}
