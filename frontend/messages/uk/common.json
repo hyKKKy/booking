@@ -1,7 +1,16 @@
 {
   "appName": "BooKing",
   "tagline": "Житло, гідне короля",
-  "nav": { "main": "Головне меню", "stays": "Житло", "myBookings": "Мої бронювання", "signIn": "Увійти", "signOut": "Вийти", "language": "Мова" },
+  "nav": {
+    "main": "Головне меню",
+    "stays": "Житло",
+    "myBookings": "Мої бронювання",
+    "signIn": "Увійти",
+    "signOut": "Вийти",
+    "language": "Мова",
+    "partners": "Партнерам",
+    "admin": "Адмін"
+  },
   "home": "BooKing — на головну",
   "footer": "© {year} BooKing · портфоліо-проєкт",
   "loading": "Завантаження…",
@@ -12,5 +21,9 @@
   "nights": "{count, plural, one {# ніч} few {# ночі} many {# ночей} other {# ночі}}",
   "guests": "{count, plural, one {# гість} few {# гості} many {# гостей} other {# гостя}}",
   "forStay": "за {count, plural, one {# ніч} few {# ночі} many {# ночей} other {# ночі}}",
-  "pagination": { "label": "Сторінки", "previous": "Назад", "next": "Далі" }
+  "pagination": {
+    "label": "Сторінки",
+    "previous": "Назад",
+    "next": "Далі"
+  }
 }

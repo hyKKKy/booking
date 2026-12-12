@@ -1,6 +1,7 @@
 import type { routing } from '@/i18n/routing';
 
 import type account from '../messages/en/account.json';
+import type admin from '../messages/en/admin.json';
 import type auth from '../messages/en/auth.json';
 import type checkout from '../messages/en/checkout.json';
 import type common from '../messages/en/common.json';
@@ -15,6 +16,7 @@ declare module 'next-intl' {
     Locale: (typeof routing.locales)[number];
     Messages: {
       account: typeof account;
+      admin: typeof admin;
       auth: typeof auth;
       checkout: typeof checkout;
       common: typeof common;
