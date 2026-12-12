@@ -23,6 +23,7 @@ export default async function proxy(request: NextRequest) {
 
   if (result?.status === 'ok') {
     for (const cookie of sessionCookies(result.tokens)) response.cookies.set(cookie);
+    response.headers.set('Cache-Control', 'private, no-store');
   } else if (result?.status === 'rejected') {
     response.cookies.delete(REFRESH_COOKIE);
   }

@@ -32,6 +32,18 @@ describe('refreshSession', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('forgets the result after ten seconds, so a later reuse reaches the API', async () => {
+    vi.useFakeTimers();
+    const fetch = respondWith(200);
+
+    await refreshSession('expiring');
+    await vi.advanceTimersByTimeAsync(10_000);
+    await refreshSession('expiring');
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
   it('reports a rejected token', async () => {
     respondWith(401, {});
 
