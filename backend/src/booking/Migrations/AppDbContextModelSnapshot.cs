@@ -138,6 +138,10 @@ namespace booking.Migrations
 
                     b.HasIndex("RoomTypeId", "CheckIn", "CheckOut");
 
+                    b.HasIndex(new[] { "RoomId" }, "IX_Bookings_RoomId_CheckedIn")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'CheckedIn'");
+
                     b.ToTable("Bookings");
                 });
 

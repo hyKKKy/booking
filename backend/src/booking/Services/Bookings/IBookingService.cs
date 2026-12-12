@@ -15,6 +15,10 @@ namespace booking.Services.Bookings
 
         Task<Result> ConfirmAsync(Guid id, CancellationToken cancellationToken);
 
+        Task<Result> CheckInAsync(Guid id, Guid roomId, CancellationToken cancellationToken);
+
+        Task<Result> CheckOutAsync(Guid id, CancellationToken cancellationToken);
+
         // Expires pending bookings past their deadline and returns how many.
         Task<int> ExpireHoldsAsync(CancellationToken cancellationToken);
     }

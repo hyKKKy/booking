@@ -129,10 +129,19 @@ namespace booking.Data
                     "\"Booked\" >= 0 AND \"Held\" >= 0 AND \"Booked\" + \"Held\" <= \"Total\""));
             });
 
+            // Stated explicitly: the filtered index below would otherwise replace the foreign key index.
+            modelBuilder.Entity<Booking>()
+                .HasIndex(b => b.RoomId);
             // For the sweep that expires pending bookings.
             modelBuilder.Entity<Booking>()
                 .HasIndex(b => b.HoldExpiresAt)
                 .HasFilter("\"Status\" = 'Pending'");
+            // One checked-in booking per room, whatever requests arrive at the same moment.
+            modelBuilder.Entity<Booking>()
+                .HasIndex(b => b.RoomId, "IX_Bookings_RoomId_CheckedIn")
+                .IsUnique()
+                .HasFilter("\"Status\" = 'CheckedIn'");
         }
+
     }
 }

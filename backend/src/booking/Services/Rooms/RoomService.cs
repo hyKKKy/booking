@@ -3,6 +3,7 @@ using booking.Data;
 using booking.Domain;
 using booking.DTOs.Rooms;
 using booking.Entities;
+using booking.Entities.Enums;
 using booking.Services.Inventory;
 using Microsoft.EntityFrameworkCore;
 
@@ -105,8 +106,11 @@ namespace booking.Services.Rooms
             bool moves = target.Id != sourceTypeId;
             if (moves)
             {
+                // A checked-in guest is in the room even after the planned check-out day.
                 bool isAssigned = await _context.Bookings.AnyAsync(
-                    b => b.RoomId == id && Booking.ActiveStatuses.Contains(b.Status) && b.CheckOut > today,
+                    b => b.RoomId == id
+                        && (b.Status == Status.CheckedIn
+                            || (Booking.ActiveStatuses.Contains(b.Status) && b.CheckOut > today)),
                     cancellationToken);
                 if (isAssigned)
                 {

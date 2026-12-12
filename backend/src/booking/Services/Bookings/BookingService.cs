@@ -103,6 +103,7 @@ namespace booking.Services.Bookings
                 {
                     Id = b.Id,
                     RoomTypeId = b.RoomTypeId,
+                    RoomId = b.RoomId,
                     CheckIn = b.CheckIn,
                     CheckOut = b.CheckOut,
                     Status = b.Status,
@@ -170,6 +171,80 @@ namespace booking.Services.Bookings
 
             return await SaveStatusChangeAsync(
                 () => _inventory.ConfirmHoldAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken),
+                cancellationToken);
+        }
+
+        public async Task<Result> CheckInAsync(Guid id, Guid roomId, CancellationToken cancellationToken)
+        {
+            var found = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+            if (found == null)
+            {
+                return Result.Failure(ErrorType.NotFound, BookingNotFound(id));
+            }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            // The room cannot be moved to another type while this transaction is open.
+            await _inventory.LockRoomTypeForBookingAsync(found.RoomTypeId, cancellationToken);
+
+            var roomTypeOfRoom = await _context.Rooms
+                .Where(r => r.Id == roomId)
+                .Select(r => (Guid?)r.RoomTypeId)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (roomTypeOfRoom == null)
+            {
+                return Result.Failure(ErrorType.NotFound, $"Room with ID {roomId} not found.");
+            }
+
+            if (roomTypeOfRoom != found.RoomTypeId)
+            {
+                return Result.Failure(ErrorType.Validation, "The room is not of the booked room type.");
+            }
+
+            var checkedIn = found.CheckInTo(roomId, StayRules.Today(_timeProvider));
+            if (!checkedIn.IsSuccess)
+            {
+                return checkedIn;
+            }
+
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return ChangedByAnotherRequest();
+            }
+            catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+            {
+                // The unique index allows one checked-in booking per room.
+                return Result.Failure(ErrorType.Conflict, "The room is occupied.");
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            return Result.Success();
+        }
+
+        public async Task<Result> CheckOutAsync(Guid id, CancellationToken cancellationToken)
+        {
+            var found = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+            if (found == null)
+            {
+                return Result.Failure(ErrorType.NotFound, BookingNotFound(id));
+            }
+
+            var completed = found.CompleteStay();
+            if (!completed.IsSuccess)
+            {
+                return completed;
+            }
+
+            // Leaving early frees the nights that were not used, starting with tonight.
+            var today = StayRules.Today(_timeProvider);
+            var freeFrom = today > found.CheckIn ? today : found.CheckIn;
+            return await SaveStatusChangeAsync(
+                () => freeFrom < found.CheckOut
+                    ? _inventory.ReleaseBookedAsync(found.RoomTypeId, freeFrom, found.CheckOut, cancellationToken)
+                    : Task.CompletedTask,
                 cancellationToken);
         }
 
@@ -257,6 +332,7 @@ namespace booking.Services.Bookings
             {
                 Id = source.Id,
                 RoomTypeId = source.RoomTypeId,
+                RoomId = source.RoomId,
                 CheckIn = source.CheckIn,
                 CheckOut = source.CheckOut,
                 Status = source.Status,

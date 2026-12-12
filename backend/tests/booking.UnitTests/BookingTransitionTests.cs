@@ -109,6 +109,56 @@ namespace booking.UnitTests
             AssertRefused(subject, Status.Confirmed, subject.Expire(Now.AddYears(1)));
         }
 
+        [Theory]
+        [InlineData(0)] // arrival day
+        [InlineData(1)] // last night
+        public void CheckIn_DuringTheStay_AssignsTheRoom(int daysAfterArrival)
+        {
+            var subject = With(Status.Confirmed);
+            var roomId = Guid.NewGuid();
+
+            var result = subject.CheckInTo(roomId, Today.AddDays(daysAfterArrival));
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(Status.CheckedIn, subject.Status);
+            Assert.Equal(roomId, subject.RoomId);
+        }
+
+        [Theory]
+        [InlineData(-1)] // too early
+        [InlineData(2)] // the check-out day
+        public void CheckIn_OutsideTheStay_IsRefused(int daysAfterArrival)
+        {
+            var subject = With(Status.Confirmed);
+
+            AssertRefused(subject, Status.Confirmed, subject.CheckInTo(Guid.NewGuid(), Today.AddDays(daysAfterArrival)));
+        }
+
+        [Fact]
+        public void CheckIn_PendingBooking_IsRefused()
+        {
+            var subject = With(Status.Pending);
+
+            AssertRefused(subject, Status.Pending, subject.CheckInTo(Guid.NewGuid(), Today));
+        }
+
+        [Fact]
+        public void CompleteStay_CheckedIn_BecomesCheckedOut()
+        {
+            var subject = With(Status.CheckedIn);
+
+            Assert.True(subject.CompleteStay().IsSuccess);
+            Assert.Equal(Status.CheckedOut, subject.Status);
+        }
+
+        [Fact]
+        public void CompleteStay_NotCheckedIn_IsRefused()
+        {
+            var subject = With(Status.Confirmed);
+
+            AssertRefused(subject, Status.Confirmed, subject.CompleteStay());
+        }
+
         [Fact]
         public void ActiveStatuses_CancelledExpiredAndCheckedOut_DoNotOccupyRooms()
         {

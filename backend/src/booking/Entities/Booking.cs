@@ -72,6 +72,35 @@ namespace booking.Entities
             return Result.Success();
         }
 
+        // Whether the room belongs to the booked type and is free is checked by the caller.
+        public Result CheckInTo(Guid roomId, DateOnly today)
+        {
+            if (Status != Status.Confirmed)
+            {
+                return Refuse("Only a confirmed booking can be checked in");
+            }
+
+            if (today < CheckIn || today >= CheckOut)
+            {
+                return Result.Failure(ErrorType.Conflict, "Check-in is only possible during the stay.");
+            }
+
+            Status = Status.CheckedIn;
+            RoomId = roomId;
+            return Result.Success();
+        }
+
+        public Result CompleteStay()
+        {
+            if (Status != Status.CheckedIn)
+            {
+                return Refuse("Only a checked-in booking can be checked out");
+            }
+
+            Status = Status.CheckedOut;
+            return Result.Success();
+        }
+
         private Result Refuse(string rule) =>
             Result.Failure(ErrorType.Conflict, $"{rule} (current status: {Status}).");
     }
