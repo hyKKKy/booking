@@ -16,11 +16,11 @@
   "roomConflict": "The number is already used, or active bookings still need this room",
   "invalidRange": "Check the dates: from today, at most 366 nights and 730 days ahead",
   "ownersOnly": "Only an owner can manage the team",
-  "userNotFound": "There is no account with this email",
-  "alreadyMember": "This person is already in the team",
   "lastOwner": "A property cannot lose its last owner",
   "cannotCheckIn": "Check-in is possible for a confirmed booking, on a day of the stay, into a free room",
   "cannotCheckOut": "Only a checked-in guest can be checked out",
   "cannotConfirm": "Only a pending booking within its hold can be confirmed",
-  "alreadyDecided": "This has already been decided"
+  "alreadyDecided": "This has already been decided",
+  "inviteRefused": "This person is already in the team, or there are too many open invitations",
+  "invitationInvalid": "The invitation is not valid for this account, or it has expired"
 }

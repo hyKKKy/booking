@@ -51,6 +51,7 @@ builder.Services.AddScoped<IPriceOverrideService, PriceOverrideService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IMemberService, MemberService>();
+builder.Services.AddScoped<IInvitationService, InvitationService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddSingleton(TimeProvider.System);

@@ -124,6 +124,31 @@ export async function getHotelBookings(hotelId: string, status: Booking['status'
   return { items, totalCount: totalCount(result.response, items.length) };
 }
 
+export type Invitation = { id: string; email: string; role: Member['role']; expiresAt: string };
+
+/** Open invitations of a hotel. Null when the caller may not see them. */
+export async function getInvitations(hotelId: string): Promise<Invitation[] | null> {
+  const api = await apiClient();
+  const result = await api.GET('/api/hotels/{hotelId}/invitations', { params: { path: { hotelId } } });
+  if (result.response.status === 403) return null;
+  if (!result.data) throw new ApiError(result.response.status);
+  return result.data.map((dto) => ({
+    id: dto.id!,
+    email: dto.email,
+    role: dto.role as Member['role'],
+    expiresAt: dto.expiresAt!,
+  }));
+}
+
+export type InvitationPreview = { hotelName: string; city: string; role: Member['role']; expiresAt: string };
+
+/** Null when the invitation is not for this account, has expired or never existed. */
+export async function previewInvitation(token: string): Promise<InvitationPreview | null> {
+  const api = await apiClient();
+  const dto = unwrap(await api.POST('/api/invitations/preview', { body: { token } }));
+  return dto && { hotelName: dto.hotelName, city: dto.city, role: dto.role as Member['role'], expiresAt: dto.expiresAt! };
+}
+
 /** Null when the caller may not see the team: only owners and admins may. */
 export async function getMembers(hotelId: string): Promise<Member[] | null> {
   const api = await apiClient();

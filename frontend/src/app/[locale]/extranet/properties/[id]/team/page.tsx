@@ -1,13 +1,13 @@
 import type { Locale } from 'next-intl';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { Notice } from '@/components/ui/notice';
 import { loadManagedHotel } from '@/features/extranet/access';
-import { addMember, removeMember } from '@/features/extranet/actions';
+import { inviteMember, removeMember, revokeInvitation } from '@/features/extranet/actions';
 import { PartnerForm } from '@/features/extranet/partner-form';
 import { PropertyShell } from '@/features/extranet/property-shell';
-import { getMembers } from '@/lib/api/partner-queries';
+import { getInvitations, getMembers } from '@/lib/api/partner-queries';
 import { signedInRead } from '@/lib/auth/session';
 
 export default async function TeamPage({ params }: { params: Promise<{ locale: Locale; id: string }> }) {
@@ -15,8 +15,9 @@ export default async function TeamPage({ params }: { params: Promise<{ locale: L
   setRequestLocale(locale);
   const path = `/extranet/properties/${id}/team`;
   const { hotel } = await loadManagedHotel(locale, id, path);
-  const members = await signedInRead(getMembers(id), locale, path);
+  const [members, invitations] = await signedInRead(Promise.all([getMembers(id), getInvitations(id)]), locale, path);
   const t = await getTranslations('extranet');
+  const format = await getFormatter();
 
   return (
     <PropertyShell hotel={hotel} tab="team">
@@ -50,11 +51,35 @@ export default async function TeamPage({ params }: { params: Promise<{ locale: L
               ))}
             </ul>
           )}
+          {invitations && invitations.length > 0 && (
+            <section aria-label={t('team.invitations')} className="flex flex-col gap-3">
+              <h2 className="text-xl">{t('team.invitations')}</h2>
+              <ul className="flex flex-col border border-line">
+                {invitations.map((invitation) => (
+                  <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-4 last:border-b-0">
+                    <div className="flex min-w-0 flex-col">
+                      <p className="break-all">{invitation.email}</p>
+                      <p className="text-sm text-muted">
+                        {t(`team.roles.${invitation.role}`)} · {t('team.expires', { date: format.dateTime(new Date(invitation.expiresAt), { day: 'numeric', month: 'long' }) })}
+                      </p>
+                    </div>
+                    <PartnerForm
+                      action={revokeInvitation}
+                      hidden={{ hotelId: hotel.id, invitationId: invitation.id }}
+                      submitLabel={t('team.revoke')}
+                      context={invitation.email}
+                      variant="secondary"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section aria-label={t('team.add')} className="flex max-w-2xl flex-col gap-4 border border-t-4 border-ink border-t-gold p-5">
             <h2 className="text-xl">{t('team.add')}</h2>
             <p className="text-sm text-muted">{t('team.addNote')}</p>
             <PartnerForm
-              action={addMember}
+              action={inviteMember}
               hidden={{ hotelId: hotel.id }}
               fields={[
                 { name: 'email', label: t('fields.email'), type: 'email' },

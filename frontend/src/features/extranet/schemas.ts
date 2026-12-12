@@ -43,7 +43,10 @@ const nights = z
 export const resetPricesSchema = nights;
 export const setPricesSchema = nights.safeExtend({ price });
 
-export const memberSchema = z.object({
+// The API's tokens: 32 random bytes as hex.
+export const invitationToken = z.string().regex(/^[0-9A-F]{64}$/);
+
+export const inviteSchema = z.object({
   email: z.string().trim().max(254, 'email').pipe(z.email('email')),
   role: z.enum(['Owner', 'Manager']),
 });

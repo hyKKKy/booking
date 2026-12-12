@@ -6,15 +6,16 @@ import { z } from 'zod';
 
 import { redirect } from '@/i18n/navigation';
 import { apiClient } from '@/lib/api/client';
-import { errorKey, type ErrorKey } from '@/lib/api/errors';
-import { getCurrentUser } from '@/lib/api/partner-queries';
+import { ApiError, errorKey, type ErrorKey } from '@/lib/api/errors';
+import { getCurrentUser, previewInvitation, type InvitationPreview } from '@/lib/api/partner-queries';
 import { redirectToLogin } from '@/lib/auth/session';
 import { addDays } from '@/lib/dates';
 import { isGuid } from '@/lib/guid';
 
 import {
   hotelSchema,
-  memberSchema,
+  invitationToken,
+  inviteSchema,
   resetPricesSchema,
   roomSchema,
   roomTypeSchema,
@@ -28,6 +29,8 @@ export type FormState = {
   // Returned so that a refused submission does not clear the form.
   values?: Record<string, string>;
   saved?: boolean;
+  /** A new invitation, to be copied and sent. */
+  invitePath?: string;
 };
 
 type Api = Awaited<ReturnType<typeof apiClient>>;
@@ -39,8 +42,8 @@ function read(formData: FormData) {
   return Object.fromEntries([...formData].filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
 }
 
-async function failure(status: number, specific: Specific): Promise<ErrorKey> {
-  if (status === 401) redirectToLogin(await getLocale(), '/extranet');
+async function failure(status: number, specific: Specific, returnTo = '/extranet'): Promise<ErrorKey> {
+  if (status === 401) redirectToLogin(await getLocale(), returnTo);
   return errorKey(status, specific);
 }
 
@@ -143,13 +146,56 @@ export async function resetPrices(_: FormState, formData: FormData) {
   );
 }
 
-export async function addMember(_: FormState, formData: FormData) {
-  return submit(
+export async function inviteMember(_: FormState, formData: FormData): Promise<FormState> {
+  const { input, values, refused } = validate(formData, inviteSchema.safeExtend({ hotelId: id }));
+  if (refused) return refused;
+
+  const { hotelId, ...body } = input;
+  const api = await apiClient();
+  const { data, response } = await api.POST('/api/hotels/{hotelId}/invitations', { params: { path: { hotelId } }, body });
+  if (!data) return { error: await failure(response.status, { 403: 'ownersOnly', 409: 'inviteRefused' }), values };
+
+  refresh();
+  // The token cannot be read again, so it goes to the owner now, as a link to pass on.
+  return { saved: true, invitePath: `/${await getLocale()}/invitations#token=${data.token}` };
+}
+
+export async function revokeInvitation(_: FormState, formData: FormData) {
+  const state = await submit(
     formData,
-    memberSchema.safeExtend({ hotelId: id }),
-    (api, { hotelId, ...body }) => api.POST('/api/hotels/{hotelId}/members', { params: { path: { hotelId } }, body }),
-    { 403: 'ownersOnly', 404: 'userNotFound', 409: 'alreadyMember' },
+    z.object({ hotelId: id, invitationId: id }),
+    (api, path) => api.DELETE('/api/hotels/{hotelId}/invitations/{invitationId}', { params: { path } }),
+    { 403: 'ownersOnly' },
   );
+  // Accepted or replaced in the meantime: show the list as it is now.
+  if (state.error) refresh();
+  return state;
+}
+
+export type InvitationLookup = { invitation?: InvitationPreview | null; error?: ErrorKey };
+
+/** Called by the invitation page, which is the only one that can read the token from the address. */
+export async function lookUpInvitation(value: string): Promise<InvitationLookup> {
+  const token = invitationToken.safeParse(value);
+  if (!token.success) return { invitation: null };
+
+  try {
+    return { invitation: await previewInvitation(token.data) };
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return { error: await failure(error.status, {}, '/invitations') };
+  }
+}
+
+export async function acceptInvitation(_: FormState, formData: FormData): Promise<FormState> {
+  const token = invitationToken.safeParse(formData.get('token'));
+  if (!token.success) return { error: 'invitationInvalid' };
+
+  const api = await apiClient();
+  const { data, response } = await api.POST('/api/invitations/accept', { body: { token: token.data } });
+  if (!data) return { error: await failure(response.status, { 404: 'invitationInvalid' }, '/invitations') };
+
+  return redirect({ href: `/extranet/properties/${data.hotelId}/bookings`, locale: await getLocale() });
 }
 
 export async function removeMember(_: FormState, formData: FormData): Promise<FormState> {

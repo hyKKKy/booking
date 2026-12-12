@@ -37,6 +37,29 @@ type Props = {
   children?: ReactNode;
 };
 
+function InviteLink({ path }: { path: string }) {
+  const t = useTranslations('extranet.team');
+  const id = useId();
+  // Rendered only after the form was sent from the browser.
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+
+  return (
+    <div role="status" className="flex flex-col gap-1.5 border border-gold bg-gold-wash p-3">
+      <label htmlFor={id} className="label-caps">
+        {t('link')}
+      </label>
+      <input
+        id={id}
+        readOnly
+        value={`${origin}${path}`}
+        onFocus={(event) => event.target.select()}
+        className="w-full border border-ink bg-paper p-2 text-sm"
+      />
+      <p className="text-[13px]">{t('linkNote')}</p>
+    </div>
+  );
+}
+
 /** A form of the extranet: fields described by the page, one server action, its errors and its result. */
 export function PartnerForm({ action, hidden = {}, fields = [], submitLabel, context, variant = 'primary', className, children }: Props) {
   const t = useTranslations('extranet');
@@ -50,7 +73,8 @@ export function PartnerForm({ action, hidden = {}, fields = [], submitLabel, con
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       {state.error && <Notice tone="error">{errors(state.error)}</Notice>}
-      {state.saved && <Notice>{t('saved')}</Notice>}
+      {state.saved && !state.invitePath && <Notice>{t('saved')}</Notice>}
+      {state.invitePath && <InviteLink path={state.invitePath} />}
       {children}
       {fields.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">

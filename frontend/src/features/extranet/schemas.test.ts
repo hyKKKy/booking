@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { memberSchema, roomTypeSchema, setPricesSchema } from './schemas';
+import { invitationToken, inviteSchema, roomTypeSchema, setPricesSchema } from './schemas';
 
 const roomTypeId = '3f2b6c1e-8a44-4f4e-9d0a-1c2b3a4d5e6f';
 const type = { name: 'Double', capacity: '2', basePrice: '1500', description: '' };
@@ -41,9 +41,17 @@ describe('setPricesSchema', () => {
   });
 });
 
-describe('memberSchema', () => {
+describe('invitationToken', () => {
+  it('accepts only what the API issues', () => {
+    expect(invitationToken.safeParse('A1'.repeat(32)).success).toBe(true);
+    expect(invitationToken.safeParse('A1'.repeat(31)).success).toBe(false);
+    expect(invitationToken.safeParse('../'.repeat(22)).success).toBe(false);
+  });
+});
+
+describe('inviteSchema', () => {
   it('accepts only the two roles', () => {
-    expect(memberSchema.safeParse({ email: 'a@example.com', role: 'Manager' }).success).toBe(true);
-    expect(memberSchema.safeParse({ email: 'a@example.com', role: 'Admin' }).success).toBe(false);
+    expect(inviteSchema.safeParse({ email: 'a@example.com', role: 'Manager' }).success).toBe(true);
+    expect(inviteSchema.safeParse({ email: 'a@example.com', role: 'Admin' }).success).toBe(false);
   });
 });

@@ -5,8 +5,18 @@
   "empty": "You have no properties yet",
   "open": "Manage",
   "sections": "Sections of the property",
-  "tabs": { "bookings": "Bookings", "calendar": "Prices", "rooms": "Rooms", "settings": "Property", "team": "Team" },
-  "hotelStatus": { "Active": "Published", "PendingReview": "In review", "Suspended": "Suspended" },
+  "tabs": {
+    "bookings": "Bookings",
+    "calendar": "Prices",
+    "rooms": "Rooms",
+    "settings": "Property",
+    "team": "Team"
+  },
+  "hotelStatus": {
+    "Active": "Published",
+    "PendingReview": "In review",
+    "Suspended": "Suspended"
+  },
   "pendingNote": "Guests see the property after an administrator approves it.",
   "suspendedNote": "An administrator has suspended the property: guests cannot find or book it.",
   "newNote": "After you add it, create room types and rooms. An administrator reviews the property before guests see it.",
@@ -71,13 +81,21 @@
   },
   "team": {
     "ownersOnly": "Only an owner of the property can see and change the team.",
-    "roles": { "Owner": "Owner", "Manager": "Manager" },
-    "add": "Add a person",
-    "addSubmit": "Add",
-    "addNote": "The person must already have a BooKing account.",
+    "roles": {
+      "Owner": "Owner",
+      "Manager": "Manager"
+    },
+    "add": "Invite a person",
+    "addSubmit": "Invite",
+    "addNote": "You get a link to send them. They join after they open it, signed in with this email, and accept.",
     "remove": "Remove",
     "removeConfirm": "Yes, remove {name}",
-    "empty": "Nobody is in the team yet"
+    "empty": "Nobody is in the team yet",
+    "link": "Invitation link",
+    "linkNote": "Copy it now and send it to the person: it is shown only once and works for 7 days.",
+    "invitations": "Waiting for an answer",
+    "expires": "Valid until {date}",
+    "revoke": "Cancel invitation"
   },
   "errors": {
     "name": "Enter a name of 2 to 100 characters",
@@ -92,5 +110,16 @@
     "date": "Choose a date",
     "range": "The last night is the first one or later, at most 366 nights",
     "email": "Enter a valid email address"
+  },
+  "invitation": {
+    "title": "Invitation to a team",
+    "asRole": "You are invited to work on this property as: {role}",
+    "accept": "Accept",
+    "expires": "Valid until {date}",
+    "invalid": "This invitation cannot be used",
+    "invalidNote": "It has expired or was cancelled, or it was sent to another email. Sign in with the email it was sent to, or ask for a new one.",
+    "signInNote": "Sign in or create an account with the email the invitation was sent to.",
+    "signIn": "Sign in",
+    "register": "Create account"
   }
 }

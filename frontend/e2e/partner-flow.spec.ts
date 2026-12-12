@@ -86,27 +86,52 @@ test('a partner lists a property, an admin approves it and a guest stays there',
   await booking.getByRole('button', { name: 'Check out' }).click();
   await expect(booking.getByRole('button', { name: 'Check out' })).toHaveCount(0);
 
-  // A manager can work with bookings but not with the team.
+  // Nobody is added to a team: they get a link and accept it themselves.
   await partner.goto(`${property}/team`);
-  await partner.getByLabel('Email of the person').fill(`visitor-${run}@example.com`);
-  await partner.getByRole('button', { name: 'Add', exact: true }).click();
+  const link = await invite(partner, `visitor-${run}@example.com`, 'Manager');
   const member = partner.getByRole('listitem').filter({ hasText: 'Test Visitor' });
-  await expect(member).toContainText('Manager');
+  await expect(member).toHaveCount(0);
 
+  // The link is useless to another account.
+  await moderator.goto(link);
+  await expect(moderator.getByText('This invitation cannot be used')).toBeVisible();
+
+  // Signed out, the invited person signs in and comes back to the invitation. The token never reaches a server.
+  const newcomer = await (await browser.newContext()).newPage();
+  const requested: string[] = [];
+  newcomer.on('request', (request) => requested.push(request.url()));
+  await newcomer.goto(link);
+  await newcomer.getByRole('main').getByRole('link', { name: 'Sign in' }).click();
+  await newcomer.getByLabel('Email').fill(`visitor-${run}@example.com`);
+  await newcomer.getByLabel('Password').fill(password);
+  await newcomer.getByRole('main').getByRole('button', { name: 'Sign in' }).click();
+  await expect(newcomer.getByRole('heading', { name: hotelName })).toBeVisible();
+  expect(requested.filter((url) => url.includes(link.split('#token=')[1]))).toEqual([]);
+
+  await guest.goto(link);
+  await expect(guest.getByRole('heading', { name: hotelName })).toBeVisible();
+  await guest.getByRole('button', { name: 'Accept' }).click();
+  await expect(guest).toHaveURL(/\/bookings$/);
+  await guest.goto(link);
+  await expect(guest.getByText('This invitation cannot be used')).toBeVisible();
+
+  // A manager works with bookings but not with the team.
   await guest.goto(`${property}/team`);
   await expect(guest.getByText('Only an owner of the property')).toBeVisible();
 
+  await partner.reload();
+  await expect(member).toContainText('Manager');
   await member.getByText('Remove', { exact: true }).click();
   await member.getByRole('button', { name: 'Yes, remove Test Visitor' }).click();
   await expect(member).toHaveCount(0);
   await expectNoPage(guest, `${property}/bookings`);
 
   // An owner who leaves the team is taken back to their list instead of a page they may no longer see.
-  await partner.goto(`${property}/team`);
-  await partner.getByLabel('Email of the person').fill(`visitor-${run}@example.com`);
-  await partner.getByLabel('Role').selectOption('Owner');
-  await partner.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(member).toContainText('Owner');
+  const ownerLink = await invite(partner, `visitor-${run}@example.com`, 'Owner');
+  await guest.goto(ownerLink);
+  await guest.getByRole('button', { name: 'Accept' }).click();
+  await expect(guest).toHaveURL(/\/bookings$/);
+  await partner.reload();
   const self = partner.getByRole('listitem').filter({ hasText: 'Test Partner' });
   await self.getByText('Remove', { exact: true }).click();
   await self.getByRole('button', { name: 'Yes, remove Test Partner' }).click();
@@ -127,6 +152,16 @@ test('a partner lists a property, an admin approves it and a guest stays there',
 async function expectNoPage(page: Page, url: string) {
   await page.goto(url);
   await expect(page.getByText('This page does not exist')).toBeVisible();
+}
+
+async function invite(page: Page, email: string, role: 'Manager' | 'Owner') {
+  const form = page.getByRole('region', { name: 'Invite a person' });
+  await form.getByLabel('Email of the person').fill(email);
+  await form.getByLabel('Role').selectOption(role);
+  await form.getByRole('button', { name: 'Invite', exact: true }).click();
+  const link = form.getByLabel('Invitation link');
+  await expect(link).toHaveValue(/\/en\/invitations#token=[0-9A-F]{64}$/);
+  return link.inputValue();
 }
 
 async function register(page: Page, name: string, email: string) {
