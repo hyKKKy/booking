@@ -9,8 +9,9 @@ environment variable; it is not stored in the repository.
 | Table | Notes |
 |---|---|
 | `Users` | unique `Email`; `Role` stored as text |
-| `Hotels` | `Status` is text: `Active`, `PendingReview`, `Suspended` |
+| `Hotels` | `Status` is text: `Active`, `PendingReview`, `Suspended`; `CreatedByUserId` (nullable), indexed |
 | `HotelMembers` | key `(HotelId, UserId)`; `Role` is text: `Owner`, `Manager`; index on `UserId` |
+| `HotelInvitations` | unique `TokenHash` (SHA-256) and `(HotelId, Email)`; `Role` is text; `ExpiresAt` |
 | `RoomTypes` | unique `(HotelId, Name)`; `BasePrice` is `numeric(18,2)` |
 | `Rooms` | belong to a room type |
 | `PriceOverrides` | unique `(RoomTypeId, Date)`; `Date` is `date` |

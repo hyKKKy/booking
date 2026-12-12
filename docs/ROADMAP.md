@@ -21,7 +21,7 @@
 - Payments with a fake provider: signed webhooks, confirmation by payment, full refunds
 - Web application for travelers: search, property page, booking, test payment, cancellation, Ukrainian and English
 - Partner extranet (properties, room types, rooms, prices by date, bookings, team) and admin moderation
+- Team invitations the person accepts; client addresses from trusted proxies for rate limits
 
 ## Next
 
-- Client address from forwarded headers, so that rate limits work behind the web server

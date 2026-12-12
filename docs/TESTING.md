@@ -51,6 +51,9 @@ Notes:
 - The first run pulls the `postgres:17` image. Set `TESTCONTAINERS_RYUK_DISABLED=true` only if your
   environment cannot run the Ryuk cleanup container.
 
+Invitations are covered by their authorization matrix, expiry, revocation, reuse and parallel acceptance;
+forwarded headers by requests from a trusted and from an unknown peer.
+
 ## Web application (`frontend/`)
 
 `npm test` runs Vitest without a browser or an API: stay dates, search parameters, result filtering and

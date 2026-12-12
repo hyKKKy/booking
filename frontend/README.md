@@ -5,7 +5,7 @@ Tailwind CSS v4, next-intl.
 
 - Travelers: search, property page, booking, payment and "My bookings".
 - Partners (`/extranet`): properties, room types, rooms, prices by date, bookings with check-in and
-  check-out, and the team.
+  check-out, and the team. People join a team through an invitation link (`/invitations`).
 - Admins (`/admin/moderation`): approving and suspending properties.
 
 Planned: photos, stopping sales for a date, rate plans and payouts. The API does not have them yet.
@@ -26,6 +26,10 @@ npm run dev                  # http://localhost:3000
 |---|---|---|
 | `API_BASE_URL` | Address of the API, used only by the Next.js server | `http://localhost:5183` |
 | `PAYMENTS_TEST_MODE` | `true` shows a button that completes a payment through the API's development endpoint | off |
+| `TRUSTED_PROXY_HOPS` | Reverse proxies in front of this server that add to `X-Forwarded-For`; the visitor's address is then passed to the API for its limits | `0` |
+
+With `TRUSTED_PROXY_HOPS` above 0 this server must be reachable only through the proxy, or a visitor can
+claim any address. Behind a proxy, the API must also list this server in `ForwardedHeaders:KnownProxies` or `KnownNetworks`.
 
 A new hotel waits for an admin's approval before search shows it.
 
