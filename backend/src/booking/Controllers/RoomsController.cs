@@ -57,6 +57,7 @@ namespace booking.Controllers
 
         [HttpGet]
         [Authorize]
+        [ProducesResponseType<RoomDto[]>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetRooms(
             [FromQuery] Guid? hotelId, [FromQuery] Guid? roomTypeId, [FromQuery] PageQuery paging, CancellationToken cancellationToken)
         {

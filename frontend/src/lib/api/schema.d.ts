@@ -1217,12 +1217,16 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["HotelDto"];
+                        "application/json": components["schemas"]["HotelDto"];
+                        "text/json": components["schemas"]["HotelDto"];
+                    };
                 };
             };
         };
@@ -1807,7 +1811,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["RoomDto"][];
+                        "application/json": components["schemas"]["RoomDto"][];
+                        "text/json": components["schemas"]["RoomDto"][];
+                    };
                 };
             };
         };
@@ -1952,12 +1960,16 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["RoomTypeDto"];
+                        "application/json": components["schemas"]["RoomTypeDto"];
+                        "text/json": components["schemas"]["RoomTypeDto"];
+                    };
                 };
             };
         };
@@ -2245,6 +2257,13 @@ export interface components {
         };
         /** @enum {unknown} */
         Role: "Admin" | "RegularUser";
+        RoomDto: {
+            /** Format: uuid */
+            id?: string;
+            number: string;
+            /** Format: uuid */
+            roomTypeId?: string;
+        };
         RoomTypeDto: {
             /** Format: uuid */
             id?: string;

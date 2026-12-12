@@ -38,6 +38,7 @@ namespace booking.Controllers
         [HttpPost]
         [Authorize]
         [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
+        [ProducesResponseType<HotelDto>(StatusCodes.Status201Created)]
         public async Task<IActionResult> CreateHotel(CreateHotelDto dto)
         {
             var actor = this.GetActor();
