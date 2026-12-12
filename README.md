@@ -9,7 +9,7 @@ A hotel booking system with dynamic pricing. Portfolio project built with C# / A
 - Bookings reference a room **type**; a specific room is assigned at check-in
 - Availability is calculated per night; the price is the sum of nightly prices (a date-specific price override or the base price)
 - Overbooking protection with optimistic concurrency
-- Owners and managers run their own hotels; an admin reviews new ones
+- Owners and managers run their own hotels in a web extranet; an admin reviews new ones
 - Guests book, pay and cancel; a signed payment webhook confirms the booking and cancellations are refunded
   (the payment provider is a fake, no money moves)
 
