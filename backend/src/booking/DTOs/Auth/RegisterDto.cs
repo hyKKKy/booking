@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using booking.Common;
 using booking.Infrastructure;
+using booking.Services.Auth;
 
 namespace booking.DTOs.Auth
 {
@@ -36,6 +37,14 @@ namespace booking.DTOs.Auth
             {
                 yield return new ValidationResult(
                     $"Password cannot be longer than {UserLimits.PasswordMaxBytes} bytes.",
+                    [nameof(Password)]);
+            }
+
+            // Only new passwords are checked; accounts that already use one can still sign in.
+            if (Password != null && CommonPasswords.Contains(Password))
+            {
+                yield return new ValidationResult(
+                    "This password is too common. Choose one that is harder to guess.",
                     [nameof(Password)]);
             }
         }

@@ -49,6 +49,35 @@ namespace booking.IntegrationTests
             Assert.Equal(Role.RegularUser, role);
         }
 
+        [Theory]
+        [InlineData("password123")]
+        [InlineData("QwertyUiop")]
+        public async Task Register_CommonPassword_ReturnsBadRequestAndCreatesNothing(string password)
+        {
+            var response = await RegisterAsync(password: password);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var body = await response.Content.ReadAsStringAsync(Ct);
+            Assert.Contains("too common", body);
+            Assert.DoesNotContain(password, body);
+            Assert.False(await Fixture.WithDbAsync(context => context.Users.AnyAsync(Ct)));
+        }
+
+        [Fact]
+        public async Task Login_ExistingAccountWithCommonPassword_StillSignsIn()
+        {
+            // The rule is for new passwords: it must not lock out people who registered before it.
+            var user = await Data.AddUserAsync();
+            var hash = BCrypt.Net.BCrypt.HashPassword("password123");
+            await Fixture.WithDbAsync(context => context.Users
+                .Where(u => u.Id == user.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(u => u.PasswordHash, hash), Ct));
+
+            var response = await LoginAsync(user.Email!, "password123");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
         [Fact]
         public async Task Register_PasswordIsStoredAsHashOnly()
         {
@@ -126,7 +155,10 @@ namespace booking.IntegrationTests
         [InlineData(72)]
         public async Task Register_PasswordAtTheLimits_IsAccepted(int length)
         {
-            var response = await RegisterAsync(password: new string('a', length));
+            // Exactly this long, and not on the list of common passwords ("aaaaaaaa" is).
+            var password = string.Concat(Enumerable.Repeat("vK7#", 18))[..length];
+
+            var response = await RegisterAsync(password: password);
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
