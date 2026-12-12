@@ -14,6 +14,9 @@ namespace booking.Services.Payments
         // Applies a verified provider event. Repeated deliveries succeed without doing anything again.
         Task<Result> HandleAsync(ProviderEvent providerEvent, CancellationToken cancellationToken);
 
+        // Sends refunds that are due to the provider and returns how many were accepted.
+        Task<int> SendDueRefundsAsync(CancellationToken cancellationToken);
+
         Task<string> GetProviderPaymentIdAsync(Guid paymentId, CancellationToken cancellationToken);
     }
 }

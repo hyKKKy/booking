@@ -13,7 +13,7 @@ namespace booking.DTOs.Payments
         [JsonConverter(typeof(JsonStringEnumConverter<PaymentStatus>))]
         public PaymentStatus Status { get; set; }
 
-        // Where the guest enters their payment details.
-        public required string CheckoutUrl { get; set; }
+        // Where the guest enters their payment details. Only shown to the guest.
+        public string? CheckoutUrl { get; set; }
     }
 }

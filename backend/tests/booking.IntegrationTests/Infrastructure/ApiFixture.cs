@@ -163,6 +163,7 @@ namespace booking.IntegrationTests.Infrastructure
                 builder.UseSetting("Jwt:Key", _jwtKey);
                 // The fake clock must not race a background sweep; tests run the sweep themselves.
                 builder.UseSetting("Bookings:ExpireHoldsInBackground", "false");
+                builder.UseSetting("Payments:RefundInBackground", "false");
 
                 // Rate limits are out of the way for ordinary tests; RateLimitingTests set low ones.
                 builder.UseSetting("RateLimiting:AuthPerMinute", "100000");

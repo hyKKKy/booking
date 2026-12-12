@@ -16,6 +16,10 @@ namespace booking.Services.Payments
         Task<ProviderIntent> CreateIntentAsync(
             decimal amount, string currency, string idempotencyKey, CancellationToken cancellationToken);
 
+        // Returns all the money of a payment. The same idempotency key must refund only once.
+        Task RefundAsync(
+            string paymentId, decimal amount, string currency, string idempotencyKey, CancellationToken cancellationToken);
+
         // Null when the body was not signed by the provider recently or cannot be read.
         ProviderEvent? ParseWebhook(byte[] body, string? signature);
     }

@@ -15,5 +15,10 @@ namespace booking.Services.Payments
         // so no request from outside can pass as the provider.
         [MinLength(32)]
         public string? WebhookSecret { get; set; }
+
+        public bool RefundInBackground { get; set; } = true;
+
+        [Range(1, 3600)]
+        public int RefundSweepSeconds { get; set; } = 30;
     }
 }

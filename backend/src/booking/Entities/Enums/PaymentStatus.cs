@@ -4,6 +4,7 @@ namespace booking.Entities.Enums
     {
         RequiresAction, // the guest has not paid yet
         Succeeded,
+        RefundPending, // the money has to go back and the provider has not accepted the refund yet
         Refunded
     }
 }

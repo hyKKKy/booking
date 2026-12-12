@@ -11,6 +11,8 @@ namespace booking.Services.Payments
 {
     public class PaymentService : IPaymentService
     {
+        private const int RefundBatchSize = 50;
+
         private readonly AppDbContext _context;
         private readonly IPaymentGateway _gateway;
         private readonly TimeProvider _timeProvider;
@@ -91,6 +93,7 @@ namespace booking.Services.Payments
             Guid bookingId, Actor actor, CancellationToken cancellationToken)
         {
             var payment = await _context.Payments
+                .Include(p => p.Booking)
                 .Where(p => p.BookingId == bookingId && (actor.IsAdmin
                     || p.Booking.UserId == actor.UserId
                     || _context.HotelMembers.Any(
@@ -99,7 +102,9 @@ namespace booking.Services.Payments
 
             return payment == null
                 ? Result<PaymentDto>.Failure(ErrorType.NotFound, $"Booking with ID {bookingId} has no payment.")
-                : Result<PaymentDto>.Success(ToDto(payment));
+                : Result<PaymentDto>.Success(
+                    // Only the guest gets the link to the payment page.
+                    ToDto(payment, payment.Booking.UserId == actor.UserId));
         }
 
         public async Task<Result> HandleAsync(ProviderEvent providerEvent, CancellationToken cancellationToken)
@@ -146,9 +151,10 @@ namespace booking.Services.Payments
 
             if (payment.Status == PaymentStatus.RequiresAction)
             {
-                payment.Status = PaymentStatus.Succeeded;
                 var booking = payment.Booking;
                 bool confirmed = booking.ConfirmPaid().IsSuccess;
+                // A booking that was cancelled, expired or confirmed by hand has nothing left to pay for.
+                payment.Status = confirmed ? PaymentStatus.Succeeded : PaymentStatus.RefundPending;
                 try
                 {
                     // Booking first, then counters: the same order as every other status change.
@@ -171,20 +177,53 @@ namespace booking.Services.Payments
             return Result.Success();
         }
 
+        public async Task<int> SendDueRefundsAsync(CancellationToken cancellationToken)
+        {
+            var due = await _context.Payments
+                .AsNoTracking()
+                .Where(p => p.Status == PaymentStatus.RefundPending)
+                .OrderBy(p => p.CreatedAt)
+                .Take(RefundBatchSize)
+                .ToListAsync(cancellationToken);
+
+            int sent = 0;
+            foreach (var payment in due)
+            {
+                try
+                {
+                    // The key is the same on every attempt, so a repeat after a crash pays nothing twice.
+                    await _gateway.RefundAsync(
+                        payment.ProviderPaymentId, payment.Amount, payment.Currency,
+                        $"refund_{payment.Id:N}", cancellationToken);
+                    sent += await _context.Payments
+                        .Where(p => p.Id == payment.Id && p.Status == PaymentStatus.RefundPending)
+                        .ExecuteUpdateAsync(
+                            set => set.SetProperty(p => p.Status, PaymentStatus.Refunded), cancellationToken);
+                }
+                catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+                {
+                    // Stays due and is tried again; the others are not held up by it.
+                    _logger.LogError(exception, "Refund of payment {PaymentId} failed.", payment.Id);
+                }
+            }
+
+            return sent;
+        }
+
         public Task<string> GetProviderPaymentIdAsync(Guid paymentId, CancellationToken cancellationToken) =>
             _context.Payments.Where(p => p.Id == paymentId).Select(p => p.ProviderPaymentId).SingleAsync(cancellationToken);
 
         private Task<Payment?> FindAsync(Guid bookingId, CancellationToken cancellationToken) =>
             _context.Payments.FirstOrDefaultAsync(p => p.BookingId == bookingId, cancellationToken);
 
-        private static PaymentDto ToDto(Payment source) => new()
+        private static PaymentDto ToDto(Payment source, bool forGuest = true) => new()
         {
             Id = source.Id,
             BookingId = source.BookingId,
             Amount = source.Amount,
             Currency = source.Currency,
             Status = source.Status,
-            CheckoutUrl = source.CheckoutUrl
+            CheckoutUrl = forGuest ? source.CheckoutUrl : null
         };
     }
 }

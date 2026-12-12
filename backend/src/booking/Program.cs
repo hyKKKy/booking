@@ -66,6 +66,7 @@ builder.Services.AddOptions<PaymentOptions>()
 builder.Services.AddSingleton<FakePaymentGateway>();
 builder.Services.AddSingleton<IPaymentGateway>(services => services.GetRequiredService<FakePaymentGateway>());
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddHostedService<RefundService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

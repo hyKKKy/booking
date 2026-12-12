@@ -37,6 +37,10 @@ namespace booking.Services.Payments
             return Task.FromResult(new ProviderIntent(paymentId, $"https://pay.example.test/{paymentId}"));
         }
 
+        public Task RefundAsync(
+            string paymentId, decimal amount, string currency, string idempotencyKey,
+            CancellationToken cancellationToken) => Task.CompletedTask;
+
         public ProviderEvent? ParseWebhook(byte[] body, string? signature)
         {
             var parts = signature?.Split(',');

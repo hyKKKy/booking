@@ -165,9 +165,17 @@ namespace booking.Services.Bookings
             }
 
             return await SaveStatusChangeAsync(
-                () => wasPending
-                    ? _inventory.ReleaseHeldAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken)
-                    : _inventory.ReleaseBookedAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken),
+                async () =>
+                {
+                    await (wasPending
+                        ? _inventory.ReleaseHeldAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken)
+                        : _inventory.ReleaseBookedAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken));
+                    // Recorded with the cancellation itself, so a paid booking is never left unrefunded.
+                    await _context.Payments
+                        .Where(p => p.BookingId == id && p.Status == PaymentStatus.Succeeded)
+                        .ExecuteUpdateAsync(
+                            set => set.SetProperty(p => p.Status, PaymentStatus.RefundPending), cancellationToken);
+                },
                 cancellationToken);
         }
 
