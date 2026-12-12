@@ -13,9 +13,16 @@
 
 ## Availability
 
-- A booking reserves a room **type**. A specific room is assigned at check-in (planned).
+- A booking reserves a room **type**. A specific room is assigned at check-in.
 - Active statuses occupy a room: `Pending`, `Confirmed`, `CheckedIn`.
-- Available rooms = rooms of the type − the highest number of active bookings on any single night of the stay.
+- Every night has counters per room type: total rooms, booked (confirmed, checked in) and held (pending). A night
+  never has more booked and held rooms than it has rooms.
+- Available rooms = the lowest number of free rooms on any night of the stay.
+
+## Holds
+
+- A `Pending` booking holds its room for 24 hours (`Bookings:HoldMinutes`). After the deadline it cannot be
+  confirmed, and within half a minute it becomes `Expired` and the room is free again.
 
 ## Search
 
@@ -30,27 +37,37 @@
 | From | To | Who |
 |---|---|---|
 | (new) | `Pending` | any signed-in user |
-| `Pending` | `Confirmed` | admin |
+| `Pending` | `Confirmed` | admin, before the hold deadline |
+| `Pending` | `Expired` | the system, at the hold deadline |
 | `Pending`, `Confirmed` | `Cancelled` | the booking's owner or an admin |
+| `Confirmed` | `CheckedIn` | admin, on a day of the stay |
+| `CheckedIn` | `CheckedOut` | admin |
 
-`CheckedIn` and `CheckedOut` exist in the model; their transitions are planned.
+## Check-in and check-out
+
+- Check-in assigns a room of the booked type. A room holds one checked-in booking at a time.
+- Check-in is possible from the check-in date to the last night.
+- Checking out early frees the nights from today on. The stored price does not change (refunds are planned).
 A user who asks for another user's booking is told it does not exist.
 
 ## Changing a room's type
 
 Rejected when either of these is true for bookings that have not ended yet:
 
-- the room is assigned to an active booking;
-- without this room, the current type would have fewer rooms than its busiest night needs.
+- the room is assigned to an active booking (a checked-in guest counts even after the planned check-out day);
+- without this room, the current type would have fewer rooms than some night has booked and held.
 
 ## Concurrency
 
-- Creating a booking updates the room type row, which checks its `RowVersion` (the PostgreSQL `xmin` column). Of two requests that
-  read the same version only one commits; the other recalculates, up to 3 attempts.
-- Moving a room out of a type uses the same check, so it cannot race with a new booking.
-- `Booking.RowVersion` makes concurrent status changes safe: a change based on an outdated status fails.
+- A booking takes its rooms with one conditional update of the night counters, in the same transaction that
+  inserts it. The database also refuses an oversold night (CHECK constraint).
+- Bookings of one room type run side by side; changing the number of its rooms waits for them, and they wait for it.
+- `Booking.RowVersion` (the PostgreSQL `xmin` column) makes concurrent status changes safe: a change based on an
+  outdated status fails, so a room cannot be released twice.
 
 ## Not enforced yet
 
-- `Pending` bookings never expire, and there is no limit per user or on how far ahead a stay starts.
-- Confirmation and cancellation check only the status, not the dates, so a past stay can still be changed.
+- There is no limit per user on pending bookings, or on how far ahead a stay starts.
+- Confirmation and cancellation do not check the stay dates, so a past stay can still be changed.
+- There is no no-show status. A guest who stays past the check-out date keeps the room number occupied, but the
+  extra night is not counted as sold.

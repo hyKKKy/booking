@@ -137,7 +137,7 @@ namespace booking.Controllers
             }
             catch (DbUpdateConcurrencyException)
             {
-                // Bookings bump the room type version, so an edit can lose to one.
+                // Another edit of the same room type was saved first.
                 return Conflict("The room type was changed by another request. Please try again.");
             }
             catch (DbUpdateException ex) when (ex.IsUniqueViolation())

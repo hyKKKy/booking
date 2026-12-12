@@ -1,4 +1,4 @@
-﻿namespace booking.Entities.Enums
+namespace booking.Entities.Enums
 {
     public enum Status
     {
@@ -6,6 +6,7 @@
         Confirmed,
         Cancelled,
         CheckedIn,
-        CheckedOut
+        CheckedOut,
+        Expired
     }
 }

@@ -101,6 +101,9 @@ namespace booking.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("HoldExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("RoomId")
                         .HasColumnType("uuid");
 
@@ -126,11 +129,18 @@ namespace booking.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("HoldExpiresAt")
+                        .HasFilter("\"Status\" = 'Pending'");
+
                     b.HasIndex("RoomId");
 
                     b.HasIndex("UserId");
 
                     b.HasIndex("RoomTypeId", "CheckIn", "CheckOut");
+
+                    b.HasIndex(new[] { "RoomId" }, "IX_Bookings_RoomId_CheckedIn")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'CheckedIn'");
 
                     b.ToTable("Bookings");
                 });
@@ -163,6 +173,31 @@ namespace booking.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Hotels");
+                });
+
+            modelBuilder.Entity("booking.Entities.InventoryDay", b =>
+                {
+                    b.Property<Guid>("RoomTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Booked")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Held")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("integer");
+
+                    b.HasKey("RoomTypeId", "Date");
+
+                    b.ToTable("InventoryDays", t =>
+                        {
+                            t.HasCheckConstraint("CK_InventoryDays_NotOversold", "\"Booked\" >= 0 AND \"Held\" >= 0 AND \"Booked\" + \"Held\" <= \"Total\"");
+                        });
                 });
 
             modelBuilder.Entity("booking.Entities.PriceOverride", b =>
@@ -425,6 +460,17 @@ namespace booking.Migrations
                     b.Navigation("RoomType");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("booking.Entities.InventoryDay", b =>
+                {
+                    b.HasOne("booking.Entities.RoomType", "RoomType")
+                        .WithMany()
+                        .HasForeignKey("RoomTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RoomType");
                 });
 
             modelBuilder.Entity("booking.Entities.PriceOverride", b =>

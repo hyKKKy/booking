@@ -13,7 +13,8 @@ environment variable; it is not stored in the repository.
 | `RoomTypes` | unique `(HotelId, Name)`; `BasePrice` is `numeric(18,2)` |
 | `Rooms` | belong to a room type |
 | `PriceOverrides` | unique `(RoomTypeId, Date)`; `Date` is `date` |
-| `Bookings` | `CheckIn`/`CheckOut` are `date`, `CreatedAt` is `timestamptz`, `Status` is text, `TotalPrice` is `numeric(18,2)`; index on `(RoomTypeId, CheckIn, CheckOut)` |
+| `Bookings` | `CheckIn`/`CheckOut` are `date`, `CreatedAt` is `timestamptz`, `Status` is text, `TotalPrice` is `numeric(18,2)`; index on `(RoomTypeId, CheckIn, CheckOut)`; `HoldExpiresAt` indexed for pending rows; unique `RoomId` among `CheckedIn` rows |
+| `InventoryDays` | key `(RoomTypeId, Date)`; `Total`, `Booked`, `Held`; `CHECK (Booked + Held <= Total)`, none negative |
 
 Deleting a hotel removes its room types, rooms and price overrides, unless a booking exists:
 bookings block the deletion of a user, room type or room (`Restrict`), so the delete fails with
@@ -31,7 +32,27 @@ the API (SQLSTATE `22001`). User `Name` 100 and `Email` 254.
 `RoomType.RowVersion` and `Booking.RowVersion` are mapped to the PostgreSQL `xmin` system column
 (`uint`, `IsRowVersion()`). Every update checks `WHERE xmin = <value read earlier>`; when no row
 matches, EF throws `DbUpdateConcurrencyException`. The migration lists `xmin`, but Npgsql emits no
-DDL for system columns, so no real column is created. See [business rules](BUSINESS_RULES.md) for how bookings use it.
+DDL for system columns, so no real column is created.
+
+Inventory counters are changed with explicit row locks. To avoid deadlocks, `InventoryDays` rows are always
+locked last and in date order: after the room type row (`FOR SHARE` for bookings, `FOR NO KEY UPDATE` for room
+changes) or after the booking row (status changes).
+See [ADR 0002](adr/0002-per-night-inventory-and-holds.md).
+
+Migration `AddInventoryAndHolds` counts the existing bookings (tonight and later) into `InventoryDays` and gives
+pending ones 24 hours. It fails on data that is already oversold; this query, run before migrating, lists
+such nights (it should return nothing):
+
+```sql
+SELECT b."RoomTypeId", night::date AS night, count(*) AS bookings,
+       (SELECT count(*) FROM "Rooms" r WHERE r."RoomTypeId" = b."RoomTypeId") AS rooms
+FROM "Bookings" b
+CROSS JOIN LATERAL generate_series(
+    b."CheckIn"::timestamp, b."CheckOut"::timestamp - interval '1 day', interval '1 day') AS night
+WHERE b."Status" IN ('Pending', 'Confirmed', 'CheckedIn') AND night::date >= (now() AT TIME ZONE 'UTC')::date
+GROUP BY b."RoomTypeId", night::date
+HAVING count(*) > (SELECT count(*) FROM "Rooms" r WHERE r."RoomTypeId" = b."RoomTypeId");
+```
 
 ## Errors
 

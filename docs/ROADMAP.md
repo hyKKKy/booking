@@ -16,6 +16,7 @@
 - Upgrade to .NET 10 (EF Core 10, Npgsql 10, Microsoft.OpenApi 2; .NET 10 SDK required)
 - Rate limiting and global exception handling
 - ASP.NET Core Identity, 15-minute access tokens, rotating refresh tokens with reuse detection, account lockout
+- Per-night inventory with a database constraint, expiring holds, check-in with room assignment, check-out
 
 ## Next
 
