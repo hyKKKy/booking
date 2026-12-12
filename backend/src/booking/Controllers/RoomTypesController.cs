@@ -38,6 +38,7 @@ namespace booking.Controllers
         private IQueryable<RoomType> VisibleRoomTypes() => _context.RoomTypes.VisibleTo(_context, this.GetActor());
 
         [HttpGet]
+        [ProducesResponseType<RoomTypeDto[]>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetRoomTypes([FromQuery] Guid? hotelId, [FromQuery] PageQuery paging, CancellationToken cancellationToken)
         {
             IQueryable<RoomType> query = VisibleRoomTypes();
@@ -66,6 +67,8 @@ namespace booking.Controllers
 
 
         [HttpGet("{id:guid}")]
+        [ProducesResponseType<RoomTypeDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetRoomType(Guid id)
         {
             var roomType = await VisibleRoomTypes().FirstOrDefaultAsync(rt => rt.Id == id);

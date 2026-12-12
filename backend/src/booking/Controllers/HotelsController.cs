@@ -87,6 +87,7 @@ namespace booking.Controllers
         }
 
         [HttpGet]
+        [ProducesResponseType<HotelDto[]>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetHotels(
             [FromQuery] HotelStatus? status, [FromQuery] PageQuery paging, CancellationToken cancellationToken)
         {
@@ -111,6 +112,7 @@ namespace booking.Controllers
 
         [HttpGet("my")]
         [Authorize]
+        [ProducesResponseType<HotelDto[]>(StatusCodes.Status200OK)]
         public async Task<IActionResult> GetMyHotels([FromQuery] PageQuery paging, CancellationToken cancellationToken)
         {
             var actor = this.GetActor();
@@ -129,6 +131,8 @@ namespace booking.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [ProducesResponseType<HotelDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetHotel(Guid id, CancellationToken cancellationToken)
         {
             var hotel = await _context.Hotels.FindAsync([id], cancellationToken);
