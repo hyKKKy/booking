@@ -2,6 +2,7 @@ import createMiddleware from 'next-intl/middleware';
 import type { NextRequest } from 'next/server';
 
 import { routing } from '@/i18n/routing';
+import { forwardedFor } from '@/lib/api/client-address';
 import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from '@/lib/auth/cookies';
 import { refreshSession } from '@/lib/auth/refresh';
 
@@ -10,7 +11,7 @@ const handleLocale = createMiddleware(routing);
 // Server Components cannot set cookies, so an expired access token is replaced here, before rendering.
 export default async function proxy(request: NextRequest) {
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
-  const result = refreshToken && !request.cookies.has(ACCESS_COOKIE) ? await refreshSession(refreshToken) : null;
+  const result = refreshToken && !request.cookies.has(ACCESS_COOKIE) ? await refreshSession(refreshToken, forwardedFor(request.headers)) : null;
 
   // Written to the request first, so that this same request already renders signed in (or out).
   if (result?.status === 'ok') {
