@@ -1,5 +1,6 @@
 using booking.Entities;
 using booking.Entities.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace booking.IntegrationTests.Infrastructure
 {
@@ -90,12 +91,27 @@ namespace booking.IntegrationTests.Infrastructure
                 CheckOut = checkOut,
                 Status = status,
                 TotalPrice = 100m,
-                CreatedAt = fixture.Time.GetUtcNow()
+                CreatedAt = fixture.Time.GetUtcNow(),
+                HoldExpiresAt = status == Status.Pending ? fixture.Time.GetUtcNow().AddDays(1) : null
             };
+            var held = status == Status.Pending ? 1 : 0;
+            var booked = status is Status.Confirmed or Status.CheckedIn ? 1 : 0;
             await fixture.WithDbAsync(async context =>
             {
                 context.Bookings.Add(booking);
                 await context.SaveChangesAsync();
+
+                // The counters the application would have written for this booking.
+                for (var night = checkIn; night < checkOut && held + booked > 0; night = night.AddDays(1))
+                {
+                    await context.Database.ExecuteSqlAsync(
+                        $"""
+                        INSERT INTO "InventoryDays" ("RoomTypeId", "Date", "Total", "Booked", "Held")
+                        SELECT {roomTypeId}, {night}, count(*), {booked}, {held} FROM "Rooms" WHERE "RoomTypeId" = {roomTypeId}
+                        ON CONFLICT ("RoomTypeId", "Date") DO UPDATE
+                        SET "Booked" = "InventoryDays"."Booked" + {booked}, "Held" = "InventoryDays"."Held" + {held}
+                        """);
+                }
             });
             return booking;
         }

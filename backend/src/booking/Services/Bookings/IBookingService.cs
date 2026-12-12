@@ -1,6 +1,5 @@
 using booking.Common;
 using booking.DTOs.Bookings;
-using booking.Entities;
 
 namespace booking.Services.Bookings
 {
@@ -16,8 +15,11 @@ namespace booking.Services.Bookings
 
         Task<Result> ConfirmAsync(Guid id, CancellationToken cancellationToken);
 
-        // Checks that the room can leave its current type and guards that type against concurrent bookings.
-        // The room must be tracked with RoomType loaded; the caller saves the change.
-        Task<Result> PrepareRoomRemovalFromTypeAsync(Room room, CancellationToken cancellationToken);
+        Task<Result> CheckInAsync(Guid id, Guid roomId, CancellationToken cancellationToken);
+
+        Task<Result> CheckOutAsync(Guid id, CancellationToken cancellationToken);
+
+        // Expires pending bookings past their deadline and returns how many.
+        Task<int> ExpireHoldsAsync(CancellationToken cancellationToken);
     }
 }

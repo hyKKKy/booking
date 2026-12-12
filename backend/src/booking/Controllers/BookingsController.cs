@@ -120,6 +120,45 @@ namespace booking.Controllers
             return NoContent();
         }
 
+        [HttpPost("{id:guid}/check-in")]
+        [EnableRateLimiting(RateLimitPolicies.BookingWrite)]
+        [Authorize(Roles = "Admin")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> CheckIn(Guid id, CheckInDto dto, CancellationToken cancellationToken)
+        {
+            var result = await _bookingService.CheckInAsync(id, dto.RoomId, cancellationToken);
+            if (!result.IsSuccess)
+            {
+                return this.ToProblem(result.Error!);
+            }
+
+            return NoContent();
+        }
+
+        [HttpPost("{id:guid}/check-out")]
+        [EnableRateLimiting(RateLimitPolicies.BookingWrite)]
+        [Authorize(Roles = "Admin")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> CheckOut(Guid id, CancellationToken cancellationToken)
+        {
+            var result = await _bookingService.CheckOutAsync(id, cancellationToken);
+            if (!result.IsSuccess)
+            {
+                return this.ToProblem(result.Error!);
+            }
+
+            return NoContent();
+        }
+
         // The user id comes only from the validated token, never from the request body.
         private bool TryGetUserId(out Guid userId) =>
             Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
