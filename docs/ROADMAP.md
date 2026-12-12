@@ -12,6 +12,8 @@
 - Guest search: available room types for a city, dates and guests, with per-night prices
 - API integration tests on PostgreSQL (Testcontainers): authorization matrix and parallel booking scenarios
 - Migration from SQL Server to PostgreSQL 17 (Npgsql, `xmin`, SQLSTATE `23505`, new initial migration)
+- Validation limits as constants; `varchar(n)` columns; auth input validation (`201`/`409`, lower-cased emails, `UserDto`); pagination of list endpoints
+- Upgrade to .NET 10 (EF Core 10, Npgsql 10, Microsoft.OpenApi 2; .NET 10 SDK required)
 
 ## Next
 

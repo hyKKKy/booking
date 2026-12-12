@@ -6,6 +6,14 @@
         {
             return BCrypt.Net.BCrypt.HashPassword(password);
         }
+        private static readonly string UnknownUserHash =
+            BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString());
+
+        public void SpendVerificationTime(string password)
+        {
+            BCrypt.Net.BCrypt.Verify(password, UnknownUserHash);
+        }
+
         public bool Verify(string password, string hash)
         {
             return BCrypt.Net.BCrypt.Verify(password, hash);

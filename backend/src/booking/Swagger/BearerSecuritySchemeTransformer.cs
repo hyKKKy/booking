@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 
 public sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransformer
 {
@@ -7,6 +7,7 @@ public sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransforme
         OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
         document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
         document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
         {
             Type = SecuritySchemeType.Http,
@@ -14,16 +15,10 @@ public sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransforme
             BearerFormat = "JWT",
             In = ParameterLocation.Header
         };
-        document.SecurityRequirements.Add(new OpenApiSecurityRequirement
+        document.Security ??= new List<OpenApiSecurityRequirement>();
+        document.Security.Add(new OpenApiSecurityRequirement
         {
-            [new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            }] = Array.Empty<string>()
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = new List<string>()
         });
         return Task.CompletedTask;
     }

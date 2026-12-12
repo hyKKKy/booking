@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using booking.Common;
 using booking.Entities;
 
 namespace booking.Data
@@ -20,9 +21,32 @@ namespace booking.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<User>()
-                .HasIndex(u => u.Email)
-                .IsUnique();
+            // Column sizes come from the same constants as the DTO validation.
+            modelBuilder.Entity<Hotel>(hotel =>
+            {
+                hotel.Property(h => h.Name).HasMaxLength(HotelLimits.NameMax);
+                hotel.Property(h => h.Address).HasMaxLength(HotelLimits.AddressMax);
+                hotel.Property(h => h.City).HasMaxLength(HotelLimits.CityMax);
+                hotel.Property(h => h.Description).HasMaxLength(HotelLimits.DescriptionMax);
+            });
+            modelBuilder.Entity<RoomType>(roomType =>
+            {
+                roomType.Property(rt => rt.Name).HasMaxLength(RoomTypeLimits.NameMax);
+                roomType.Property(rt => rt.Description).HasMaxLength(RoomTypeLimits.DescriptionMax);
+            });
+            modelBuilder.Entity<Room>()
+                .Property(r => r.Number)
+                .HasMaxLength(RoomLimits.NumberMax);
+
+            modelBuilder.Entity<User>(user =>
+            {
+                user.Property(u => u.Name).HasMaxLength(UserLimits.NameMax);
+                user.Property(u => u.Email).HasMaxLength(UserLimits.EmailMax);
+                user.HasIndex(u => u.Email).IsUnique();
+                // The API lower-cases emails; the database refuses anything else, so a write that
+                // skips the API cannot create an account that can never sign in.
+                user.ToTable(t => t.HasCheckConstraint("CK_Users_Email_Lowercase", "\"Email\" = lower(\"Email\")"));
+            });
             modelBuilder.Entity<RoomType>()
                 .HasIndex(rt => new { rt.HotelId, rt.Name })
                 .IsUnique();

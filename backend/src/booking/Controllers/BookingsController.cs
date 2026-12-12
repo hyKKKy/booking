@@ -1,3 +1,4 @@
+using booking.Common;
 using System.Security.Claims;
 using booking.DTOs.Bookings;
 using booking.Services.Bookings;
@@ -43,14 +44,14 @@ namespace booking.Controllers
         [HttpGet("my")]
         [ProducesResponseType<IReadOnlyList<BookingDto>>(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> GetMyBookings(CancellationToken cancellationToken)
+        public async Task<IActionResult> GetMyBookings([FromQuery] PageQuery paging, CancellationToken cancellationToken)
         {
             if (!TryGetUserId(out var userId))
             {
                 return Unauthorized();
             }
 
-            return Ok(await _bookingService.GetForUserAsync(userId, cancellationToken));
+            return this.PagedOk(await _bookingService.GetForUserAsync(userId, paging, cancellationToken));
         }
 
         [HttpGet("{id:guid}")]
