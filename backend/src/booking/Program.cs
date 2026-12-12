@@ -46,6 +46,7 @@ builder.Services.AddIdentityCore<User>(options =>
     })
     .AddEntityFrameworkStores<AppDbContext>();
 builder.Services.AddScoped<IPricingService, PricingService>();
+builder.Services.AddScoped<IPriceOverrideService, PriceOverrideService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IMemberService, MemberService>();
