@@ -37,7 +37,7 @@ type Props = {
   children?: ReactNode;
 };
 
-function InviteLink({ path }: { path: string }) {
+function InviteLink({ path, emailed }: { path: string; emailed: boolean }) {
   const t = useTranslations('extranet.team');
   const id = useId();
   // Rendered only after the form was sent from the browser.
@@ -55,7 +55,7 @@ function InviteLink({ path }: { path: string }) {
         onFocus={(event) => event.target.select()}
         className="w-full border border-ink bg-paper p-2 text-sm"
       />
-      <p className="text-[13px]">{t('linkNote')}</p>
+      <p className="text-[13px]">{t(emailed ? 'linkNoteEmailed' : 'linkNote')}</p>
     </div>
   );
 }
@@ -74,7 +74,7 @@ export function PartnerForm({ action, hidden = {}, fields = [], submitLabel, con
       ))}
       {state.error && <Notice tone="error">{errors(state.error)}</Notice>}
       {state.saved && !state.invitePath && <Notice>{t('saved')}</Notice>}
-      {state.invitePath && <InviteLink path={state.invitePath} />}
+      {state.invitePath && <InviteLink path={state.invitePath} emailed={state.emailed === true} />}
       {children}
       {fields.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">

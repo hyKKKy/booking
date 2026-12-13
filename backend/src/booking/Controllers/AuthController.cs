@@ -24,17 +24,23 @@ namespace booking.Controllers
         private readonly ILoginService _loginService;
         private readonly ITokenService _tokenService;
         private readonly IRefreshTokenService _refreshTokens;
+        private readonly IEmailConfirmationService _confirmations;
+        private readonly AppDbContext _context;
 
         public AuthController(
             UserManager<User> userManager,
             ILoginService loginService,
             ITokenService tokenService,
-            IRefreshTokenService refreshTokens)
+            IRefreshTokenService refreshTokens,
+            IEmailConfirmationService confirmations,
+            AppDbContext context)
         {
             _userManager = userManager;
             _loginService = loginService;
             _tokenService = tokenService;
             _refreshTokens = refreshTokens;
+            _confirmations = confirmations;
+            _context = context;
         }
 
         private static UserDto ToDto(User user)
@@ -44,6 +50,7 @@ namespace booking.Controllers
                 Id = user.Id,
                 Name = user.Name,
                 Email = user.Email!,
+                EmailConfirmed = user.EmailConfirmed,
                 Role = user.Role
             };
         }
@@ -73,6 +80,8 @@ namespace booking.Controllers
                 UserName = email
             };
 
+            // The account and the email that confirms it are saved together.
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
             IdentityResult result;
             try
             {
@@ -99,6 +108,10 @@ namespace booking.Controllers
 
                 return ValidationProblem(ModelState);
             }
+
+            // If the address is at its daily limit, the account is still made and can ask for the link later.
+            await _confirmations.IssueAsync(user.Id, email, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             // The new user reads their own profile at /me once signed in.
             return CreatedAtAction(nameof(Me), null, ToDto(user));
@@ -162,6 +175,44 @@ namespace booking.Controllers
 
             await _refreshTokens.RevokeAllAsync(userId, cancellationToken);
             return NoContent();
+        }
+
+        [Authorize]
+        [HttpPost("email-confirmation")]
+        [EnableRateLimiting(RateLimitPolicies.Email)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> SendConfirmation(CancellationToken cancellationToken)
+        {
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            var result = await _confirmations.ResendAsync(actor.UserId, cancellationToken);
+            return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
+        }
+
+        // Needs a signed-in user as well as the link: otherwise whoever registered someone else's address
+        // would get it confirmed as soon as its owner clicked the email.
+        [Authorize]
+        [HttpPost("email-confirmation/confirm")]
+        [EnableRateLimiting(RateLimitPolicies.Session)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> ConfirmEmail(ConfirmEmailDto dto, CancellationToken cancellationToken)
+        {
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            var result = await _confirmations.ConfirmAsync(actor.UserId, dto.Token, cancellationToken);
+            return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
         }
 
         [Authorize]

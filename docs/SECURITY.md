@@ -16,6 +16,14 @@ Registration refuses well-known passwords (ignoring case), using a list embedded
 password is sent to another service. Refresh tokens are stored as hashes only. The client is
 expected to keep them out of reach of page scripts (an HttpOnly cookie set by the web app's server side).
 
+## Email confirmation (implemented)
+
+Adding a property, inviting and accepting an invitation need a confirmed email, read from the database on each
+request. Confirming takes the emailed link and a sign-in to the same account. Only a hash of the token is stored;
+it works once, for 24 hours. At most 5 emails of a kind reach one address per day, and a user may ask for a new
+link 3 times a minute. Registration and invitations accept a bare address only, not `name <address>`.
+The mail server connection can be unencrypted only in Development. See `adr/0007-email-confirmation-and-outbox.md`.
+
 ## Client addresses (implemented)
 
 `X-Forwarded-For` can be written by anyone. The API reads it only from the proxies named in
@@ -51,12 +59,16 @@ Known limitations (planned work):
   in User Secrets or the environment.
 - The webhook is not rate limited; its body is limited to 64 KB.
 - Registration still answers `409` for a taken email, so it can be used to test whether an email is registered
-  (within the sign-in limit). Closing this needs email confirmation.
-- An invitation link is a secret. Its token follows `#`, so it is not sent to servers or logged, but whoever
-  gets the link before the invited person has an account can register that email and accept: emails are not
-  verified. It works once, for 7 days, and the owner can cancel it.
+  (within the sign-in limit).
+- Email links are secrets. Their tokens follow `#`, so they are not sent to servers or logged. An unsent email
+  holds its link in the database until it is sent or given up.
+- Someone can register another person's address. The account stays unconfirmed, but its owner cannot take the
+  address back until password reset exists.
+- The daily limit per address can be used up by others, delaying a real email to it by a day.
+- The limit counts addresses as written. `name+tag@` variants of one mailbox each get their own, so only the
+  sign-in limit per client address bounds them.
 - No audit trail of who confirmed, cancelled or changed what.
-- No email confirmation, password reset or password change yet. Logging out does not cancel an access
+- No password reset or password change yet. Logging out does not cancel an access
   token that was already issued (at most 15 minutes).
 - **Shared addresses share a counter.** Behind carrier NAT many users have the same address. Behind a proxy or
   the web server they do too, until `ForwardedHeaders` (API) and `TRUSTED_PROXY_HOPS` (web) are configured;

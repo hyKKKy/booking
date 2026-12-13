@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using booking.Common;
 using booking.Entities;
+using booking.Services.Email;
 
 namespace booking.Data
 {
@@ -23,6 +24,8 @@ namespace booking.Data
         public DbSet<HotelInvitation> HotelInvitations => Set<HotelInvitation>();
         public DbSet<Payment> Payments => Set<Payment>();
         public DbSet<WebhookEvent> WebhookEvents => Set<WebhookEvent>();
+        public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
+        public DbSet<EmailConfirmation> EmailConfirmations => Set<EmailConfirmation>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -57,6 +60,27 @@ namespace booking.Data
                 webhook.HasKey(w => new { w.Provider, w.EventId });
                 webhook.Property(w => w.Provider).HasMaxLength(20);
                 webhook.Property(w => w.EventId).HasMaxLength(100);
+            });
+            modelBuilder.Entity<EmailMessage>(message =>
+            {
+                message.Property(m => m.Recipient).HasMaxLength(UserLimits.EmailMax);
+                message.Property(m => m.Kind).HasConversion<string>().HasMaxLength(30);
+                message.Property(m => m.Subject).HasMaxLength(EmailLimits.SubjectMax);
+                // For the daily limit per address.
+                message.HasIndex(m => new { m.Recipient, m.Kind, m.CreatedAt });
+                // For the sender: only what is still to be sent.
+                message.HasIndex(m => m.NextAttemptAt)
+                    .HasFilter("\"SentAt\" IS NULL AND \"FailedAt\" IS NULL");
+            });
+            modelBuilder.Entity<EmailConfirmation>(confirmation =>
+            {
+                confirmation.HasKey(c => c.UserId);
+                confirmation.Property(c => c.TokenHash).HasMaxLength(64);
+                confirmation.HasIndex(c => c.TokenHash).IsUnique();
+                confirmation.HasOne<User>()
+                    .WithOne()
+                    .HasForeignKey<EmailConfirmation>(c => c.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<HotelMember>(member =>
             {

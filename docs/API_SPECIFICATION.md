@@ -16,9 +16,10 @@ Requests are limited per minute (fixed window). Over the limit the API answers `
 | booking, writes | create, pay, cancel, confirm, check-in, check-out | signed-in user (IP address if not signed in) | 10 / min |
 | booking, reads | `GET /api/bookings/my`, `GET /api/bookings/{id}`, its payment | signed-in user (IP address if not signed in) | 60 / min |
 | partner writes | changes to hotels, room types, rooms, prices, members and invitations; previewing and accepting an invitation | signed-in user | 30 / min |
+| email | `POST /api/auth/email-confirmation` | signed-in user | 3 / min |
 
 The limits come from the `RateLimiting` configuration section (`AuthPerMinute`, `SessionPerMinute`, `SearchPerMinute`,
-`BookingWritePerMinute`, `BookingReadPerMinute`, `PartnerWritePerMinute`); a value below 1 stops the application at startup.
+`BookingWritePerMinute`, `BookingReadPerMinute`, `PartnerWritePerMinute`, `EmailPerMinute`); a value below 1 stops the application at startup.
 IPv6 clients are counted per /64 network. Behind a proxy or the web server, the client address is read from
 `X-Forwarded-For`, but only when the request comes from a proxy listed in `ForwardedHeaders:KnownProxies` or
 `ForwardedHeaders:KnownNetworks` (CIDR). Any unhandled error returns `500` with a `ProblemDetails` body that holds only a
@@ -42,7 +43,9 @@ The search endpoint is not paginated; it returns at most 100 results.
 | `POST /api/auth/refresh` | anyone with a refresh token | `200` + new tokens | `400` missing value, `401` unknown, used, revoked or expired token |
 | `POST /api/auth/logout` | anyone with a refresh token | `204` (also for unknown tokens) | `400` missing value |
 | `POST /api/auth/logout-all` | signed-in user | `204` | `401` |
-| `GET /api/auth/me` | signed-in user | `200` + user | `401`, `404` user no longer exists |
+| `GET /api/auth/me` | signed-in user | `200` + user, with `emailConfirmed` | `401`, `404` user no longer exists |
+| `POST /api/auth/email-confirmation` | signed-in user | `204`, a new link is emailed (nothing if already confirmed) | `401`, `409` 5 links already sent to the address today |
+| `POST /api/auth/email-confirmation/confirm` | the account the link was made for, `{ "token" }` | `204` (also if already confirmed) | `400` wrong or expired link, `401` |
 
 Register body: `name` (2-100 characters), `email` (valid, at most 254), `password` (at least 8 characters and at
 most 72 bytes, not on the list of common passwords). Emails are stored and compared in lower case. New users always get the `RegularUser`
@@ -172,7 +175,7 @@ not manage something gets `404`, as for an unknown id.
 | `GET /api/hotels`, `GET /api/hotels/{id}` | anyone (active hotels; members also read their own by id) | `200` | `404` |
 | `GET /api/hotels?status=PendingReview` | admin, for the review queue | `200` | |
 | `GET /api/hotels/my` | signed-in user | `200`, hotels they are a member of | `401` |
-| `POST /api/hotels` | signed-in user | `201` + hotel | `400`, `401`, `409` 5 hotels already await review |
+| `POST /api/hotels` | signed-in user | `201` + hotel | `400`, `401`, `403` email not confirmed, `409` 5 hotels already await review |
 | `PUT /api/hotels/{id}` | member | `204` | `400`, `401`, `404` |
 | `POST /api/hotels/{id}/approve`, `/suspend` | admin | `204` | `401`, `403`, `404`, `409` already in that status |
 | `POST`, `PUT /api/roomtypes`; `GET`, `POST`, `PUT /api/rooms` | member (the room list shows only their rooms) | as before | `404` not theirs |
@@ -180,14 +183,15 @@ not manage something gets `404`, as for an unknown id.
 | `GET /api/hotels/{id}/members` | owner | `200` | `401`, `403` manager, `404` |
 | `DELETE /api/hotels/{id}/members/{userId}` | owner | `204` | `403`, `404`, `409` last owner |
 | `GET /api/hotels/{id}/invitations` | owner | `200`, open invitations without tokens | `401`, `403`, `404` |
-| `POST /api/hotels/{id}/invitations` | owner | `201` + invitation with its token, shown only here | `400`, `403`, `404`, `409` already a member, or 20 invitations open |
+| `POST /api/hotels/{id}/invitations` | owner | `201` + invitation with its token, shown only here; also emailed (`emailSent`) | `400`, `403` not an owner or email not confirmed, `404`, `409` already a member, or 20 invitations open |
 | `DELETE /api/hotels/{id}/invitations/{invitationId}` | owner | `204` | `403`, `404` |
 | `POST /api/invitations/preview` | the invited account | `200` hotel name, city, role | `400`, `401`, `404` wrong token or account, or expired |
-| `POST /api/invitations/accept` | the invited account | `200` `{ "hotelId" }` | `400`, `401`, `404` wrong token or account, expired or used |
+| `POST /api/invitations/accept` | the invited account | `200` `{ "hotelId" }` | `400`, `401`, `403` email not confirmed, `404` wrong token or account, expired or used |
 | `GET /api/roomtypes/{id}/prices?from=&to=` | member | `200`, overridden nights only | `400`, `404` |
 | `PUT /api/roomtypes/{id}/prices` | member | `204` | `400`, `404` |
 | `DELETE /api/roomtypes/{id}/prices?from=&to=` | member | `204` | `400`, `404` |
 
-Invitation body: `{ "email": "...", "role": "Manager" }`; preview and accept take `{ "token": "..." }`. Price body: `{ "from": "2030-05-01", "to": "2030-05-04",
+Invitation body: `{ "email": "...", "role": "Manager" }`; preview and accept take `{ "token": "..." }`. A refusal for an unconfirmed email is a `403`
+with `"code": "email.not_confirmed"`. Price body: `{ "from": "2030-05-01", "to": "2030-05-04",
 "price": 150.00 }`; `to` is not included. A hotel booking is a booking plus `guestName` and `guestEmail`, both
 `null` once the booking is no longer active.

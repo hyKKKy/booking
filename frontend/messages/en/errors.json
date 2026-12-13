@@ -22,5 +22,8 @@
   "cannotConfirm": "Only a pending booking within its hold can be confirmed",
   "alreadyDecided": "This has already been decided",
   "inviteRefused": "This person is already in the team, or there are too many open invitations",
-  "invitationInvalid": "The invitation is not valid for this account, or it has expired"
+  "invitationInvalid": "The invitation is not valid for this account, or it has expired",
+  "emailNotConfirmed": "Confirm your email address first, using the link we sent you",
+  "confirmationInvalid": "This link is not valid for this account, or it has expired. Ask for a new one.",
+  "emailLimit": "Too many emails were sent to this address. Try again tomorrow."
 }

@@ -13,8 +13,8 @@ namespace booking.Entities
         public required string Email { get; set; }
         public MemberRole Role { get; set; }
 
-        // Only the SHA-256 hash is stored. Emails are not verified, so knowing the address is not
-        // enough: accepting also takes the link the owner passed on.
+        // Only the SHA-256 hash is stored. Accepting takes both the link and the account with this
+        // email, confirmed.
         public required string TokenHash { get; set; }
 
         public Guid InvitedByUserId { get; set; }

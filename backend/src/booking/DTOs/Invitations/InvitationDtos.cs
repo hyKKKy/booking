@@ -10,6 +10,7 @@ namespace booking.DTOs.Invitations
         [Required(ErrorMessage = "Email is required.")]
         [StringLength(UserLimits.EmailMax, ErrorMessage = "Email cannot exceed {1} characters.")]
         [EmailAddress(ErrorMessage = "Email is not valid.")]
+        [BareEmailAddress(ErrorMessage = "Email is not valid.")]
         public required string Email { get; set; }
 
         [JsonConverter(typeof(JsonStringEnumConverter<MemberRole>))]
@@ -31,6 +32,9 @@ namespace booking.DTOs.Invitations
     public class CreatedInvitationDto : InvitationDto
     {
         public required string Token { get; set; }
+
+        // False when the address is at its daily limit; the owner can still pass the link on.
+        public bool EmailSent { get; set; }
     }
 
     // In the body rather than the address, so that it does not end up in request logs.

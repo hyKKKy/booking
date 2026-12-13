@@ -34,7 +34,7 @@ docker-compose.yml       local infrastructure
 
 ```bash
 cp .env.example .env            # then set POSTGRES_PASSWORD
-docker compose up -d db
+docker compose up -d db mailpit
 
 cd backend/src/booking
 dotnet user-secrets set "Jwt:Key" "<long-random-key>"
@@ -48,6 +48,11 @@ Use the port from `POSTGRES_PORT` if you changed it. The connection string can a
 The API refuses to start without it.
 
 Swagger UI is available at the URL from `Properties/launchSettings.json`.
+
+In development, emails go to [Mailpit](https://mailpit.axllent.org/): read them at http://localhost:8025.
+Nothing is sent anywhere else. Outside development, set `Email__Host`, `Email__Port`, `Email__UserName`,
+`Email__Password`, `Email__FromAddress` and `Email__WebBaseUrl` for any SMTP provider. The connection uses
+STARTTLS unless `Email__Security` says `SslOnConnect`.
 
 ## Running the web application
 
@@ -63,7 +68,8 @@ The integration tests start PostgreSQL in Docker, so Docker must be running.
 
 ## Local infrastructure
 
-`docker compose up -d db` (see above) starts PostgreSQL; data is kept in the `db-data` volume.
+`docker compose up -d db mailpit` (see above) starts PostgreSQL and the development mail catcher. Database
+data is kept in the `db-data` volume; caught emails are not kept.
 
 ## Documentation
 

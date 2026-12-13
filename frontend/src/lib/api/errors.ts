@@ -23,7 +23,10 @@ export type ErrorKey =
   | 'cannotCheckIn'
   | 'cannotCheckOut'
   | 'cannotConfirm'
-  | 'alreadyDecided';
+  | 'alreadyDecided'
+  | 'emailNotConfirmed'
+  | 'confirmationInvalid'
+  | 'emailLimit';
 
 export class ApiError extends Error {
   constructor(public readonly status: number) {
@@ -39,6 +42,11 @@ export function errorKey(status: number, specific: Partial<Record<number, ErrorK
   if (status === 429) return 'rateLimited';
   if (status >= 502) return 'unavailable';
   return 'unknown';
+}
+
+/** The API refuses some actions until the address is confirmed, and says so with a code. */
+export function isEmailNotConfirmed(problem: unknown) {
+  return (problem as { code?: unknown } | undefined)?.code === 'email.not_confirmed';
 }
 
 export function createBookingErrorKey(status: number, problem: unknown): ErrorKey {

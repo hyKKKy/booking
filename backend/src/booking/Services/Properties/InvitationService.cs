@@ -4,6 +4,9 @@ using booking.Common;
 using booking.Data;
 using booking.DTOs.Invitations;
 using booking.Entities;
+using booking.Entities.Enums;
+using booking.Services.Email;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 
 namespace booking.Services.Properties
@@ -13,10 +16,16 @@ namespace booking.Services.Properties
         private readonly AppDbContext _context;
         private readonly TimeProvider _time;
 
-        public InvitationService(AppDbContext context, TimeProvider time)
+        private readonly IEmailOutbox _outbox;
+        private readonly EmailOptions _email;
+
+        public InvitationService(
+            AppDbContext context, TimeProvider time, IEmailOutbox outbox, IOptions<EmailOptions> email)
         {
             _context = context;
             _time = time;
+            _outbox = outbox;
+            _email = email.Value;
         }
 
         public async Task<Result<IReadOnlyList<InvitationDto>>> GetAsync(
@@ -46,6 +55,13 @@ namespace booking.Services.Properties
             if (!allowed.IsSuccess)
             {
                 return Result<CreatedInvitationDto>.Failure(allowed.Error!.Type, allowed.Error.Message);
+            }
+
+            // Invitations send email to an address the caller chooses, so the caller must own theirs.
+            if (!actor.IsAdmin && !await _context.IsEmailConfirmedAsync(actor.UserId, cancellationToken))
+            {
+                return Result<CreatedInvitationDto>.Failure(
+                    ErrorType.Forbidden, EmailNotConfirmed.Message, EmailNotConfirmed.Details);
             }
 
             var email = dto.Email.ToLowerInvariant();
@@ -82,6 +98,15 @@ namespace booking.Services.Properties
             };
             _context.HotelInvitations.Add(invitation);
             await _context.SaveChangesAsync(cancellationToken);
+
+            var approvedName = await _context.Hotels
+                .Where(h => h.Id == hotelId && h.Status == HotelStatus.Active)
+                .Select(h => h.Name)
+                .FirstOrDefaultAsync(cancellationToken);
+            var (subject, body) = EmailTemplates.Invitation(
+                _email.WebBaseUrl, token, approvedName, InvitationLimits.LifetimeDays);
+            bool queued = await _outbox.EnqueueAsync(
+                email, EmailKind.HotelInvitation, subject, body, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
             return Result<CreatedInvitationDto>.Success(new CreatedInvitationDto
@@ -90,7 +115,8 @@ namespace booking.Services.Properties
                 Email = email,
                 Role = invitation.Role,
                 ExpiresAt = invitation.ExpiresAt,
-                Token = token
+                Token = token,
+                EmailSent = queued
             });
         }
 
@@ -145,6 +171,13 @@ namespace booking.Services.Properties
             if (found == null)
             {
                 return Result<AcceptedInvitationDto>.Failure(ErrorType.NotFound, "There is no such invitation.");
+            }
+
+            // Having the link and an account with this address is not proof of owning the mailbox.
+            if (!await _context.IsEmailConfirmedAsync(userId, cancellationToken))
+            {
+                return Result<AcceptedInvitationDto>.Failure(
+                    ErrorType.Forbidden, EmailNotConfirmed.Message, EmailNotConfirmed.Details);
             }
 
             await using var transaction = await _context.LockTeamAsync(found.HotelId, cancellationToken);

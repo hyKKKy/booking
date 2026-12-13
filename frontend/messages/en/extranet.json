@@ -87,15 +87,16 @@
     },
     "add": "Invite a person",
     "addSubmit": "Invite",
-    "addNote": "You get a link to send them. They join after they open it, signed in with this email, and accept.",
+    "addNote": "They get an email with a link. They join after they open it, signed in with this address and with the email confirmed, and accept.",
     "remove": "Remove",
     "removeConfirm": "Yes, remove {name}",
     "empty": "Nobody is in the team yet",
     "link": "Invitation link",
-    "linkNote": "Copy it now and send it to the person: it is shown only once and works for 7 days.",
+    "linkNote": "Send this link to the person yourself: the email could not be sent. It is shown only once and works for 7 days.",
     "invitations": "Waiting for an answer",
     "expires": "Valid until {date}",
-    "revoke": "Cancel invitation"
+    "revoke": "Cancel invitation",
+    "linkNoteEmailed": "It was also sent to them by email. The link is shown only once and works for 7 days."
   },
   "errors": {
     "name": "Enter a name of 2 to 100 characters",

@@ -21,7 +21,7 @@ export type ManagedHotel = {
 export type Room = { id: string; number: string; roomTypeId: string };
 export type HotelBooking = Booking & { roomId: string | null; guestName: string | null; guestEmail: string | null };
 export type Member = { userId: string; name: string; email: string; role: 'Owner' | 'Manager' };
-export type CurrentUser = { id: string; name: string; isAdmin: boolean };
+export type CurrentUser = { id: string; name: string; email: string; emailConfirmed: boolean; isAdmin: boolean };
 
 const ALL = 100;
 
@@ -44,7 +44,15 @@ function totalCount(response: Response, fallback: number) {
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const api = await apiClient();
   const dto = unwrap(await api.GET('/api/Auth/me'));
-  return dto && { id: dto.id!, name: dto.name, isAdmin: dto.role === 'Admin' };
+  return (
+    dto && {
+      id: dto.id!,
+      name: dto.name,
+      email: dto.email,
+      emailConfirmed: dto.emailConfirmed === true,
+      isAdmin: dto.role === 'Admin',
+    }
+  );
 });
 
 export async function getMyHotels(page: number, pageSize: number) {
