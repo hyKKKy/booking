@@ -7,49 +7,32 @@ import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/navigation';
+import { useFragmentToken } from '@/lib/use-fragment-token';
 
 import { acceptInvitation, lookUpInvitation, type InvitationLookup } from './actions';
 import { PartnerForm } from './partner-form';
 
-const STORAGE_KEY = 'bp_invitation';
-
-/**
- * The token arrives after "#", which browsers never send to a server, so it stays out of request logs.
- * It is kept for this tab, so that it survives signing in or signing up.
- */
 export function Invitation({ signedIn }: { signedIn: boolean }) {
   const t = useTranslations('extranet');
   const errors = useTranslations('errors');
   const format = useFormatter();
-  const [view, setView] = useState<{ token: string | null; lookup?: InvitationLookup }>();
+  const token = useFragmentToken('bp_invitation');
+  const [found, setFound] = useState<{ token: string; lookup: InvitationLookup }>();
 
   useEffect(() => {
+    if (!token || !signedIn) return;
     let ignore = false;
-
-    async function read() {
-      const fromLink = new URLSearchParams(window.location.hash.slice(1)).get('token');
-      if (fromLink) {
-        sessionStorage.setItem(STORAGE_KEY, fromLink);
-        window.history.replaceState(null, '', window.location.pathname);
-      }
-
-      const token = sessionStorage.getItem(STORAGE_KEY);
-      const lookup = token && signedIn ? await lookUpInvitation(token) : undefined;
-      if (!ignore) setView({ token, lookup });
-    }
-
-    void read();
-    // Another link opened in the same tab changes only the fragment.
-    window.addEventListener('hashchange', read);
+    void lookUpInvitation(token).then((lookup) => {
+      if (!ignore) setFound({ token, lookup });
+    });
     return () => {
       ignore = true;
-      window.removeEventListener('hashchange', read);
     };
-  }, [signedIn]);
+  }, [token, signedIn]);
 
-  if (!view) return <div aria-busy="true" className="h-40 bg-mist" />;
+  const lookup = found && found.token === token ? found.lookup : undefined;
+  if (token === undefined || (token && signedIn && !lookup)) return <div aria-busy="true" className="h-40 bg-mist" />;
 
-  const { token, lookup } = view;
   if (token && !signedIn) {
     const query = { returnTo: '/invitations' };
     return (

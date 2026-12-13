@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { redirect } from '@/i18n/navigation';
 import { apiClient } from '@/lib/api/client';
-import { ApiError, errorKey, type ErrorKey } from '@/lib/api/errors';
+import { ApiError, errorKey, isEmailNotConfirmed, type ErrorKey } from '@/lib/api/errors';
 import { getCurrentUser, previewInvitation, type InvitationPreview } from '@/lib/api/partner-queries';
 import { redirectToLogin } from '@/lib/auth/session';
 import { addDays } from '@/lib/dates';
@@ -31,6 +31,8 @@ export type FormState = {
   saved?: boolean;
   /** A new invitation, to be copied and sent. */
   invitePath?: string;
+  /** Whether it also went to the person by email. */
+  emailed?: boolean;
 };
 
 type Api = Awaited<ReturnType<typeof apiClient>>;
@@ -78,8 +80,11 @@ export async function createHotel(_: FormState, formData: FormData): Promise<For
   if (refused) return refused;
 
   const api = await apiClient();
-  const { data, response } = await api.POST('/api/Hotels', { body: input });
-  if (!data) return { error: await failure(response.status, { 409: 'tooManyPending' }), values };
+  const { data, error, response } = await api.POST('/api/Hotels', { body: input });
+  if (!data) {
+    if (isEmailNotConfirmed(error)) return { error: 'emailNotConfirmed', values };
+    return { error: await failure(response.status, { 409: 'tooManyPending' }), values };
+  }
 
   return redirect({ href: `/extranet/properties/${data.id}/rooms`, locale: await getLocale() });
 }
@@ -152,12 +157,22 @@ export async function inviteMember(_: FormState, formData: FormData): Promise<Fo
 
   const { hotelId, ...body } = input;
   const api = await apiClient();
-  const { data, response } = await api.POST('/api/hotels/{hotelId}/invitations', { params: { path: { hotelId } }, body });
-  if (!data) return { error: await failure(response.status, { 403: 'ownersOnly', 409: 'inviteRefused' }), values };
+  const { data, error, response } = await api.POST('/api/hotels/{hotelId}/invitations', {
+    params: { path: { hotelId } },
+    body,
+  });
+  if (!data) {
+    if (isEmailNotConfirmed(error)) return { error: 'emailNotConfirmed', values };
+    return { error: await failure(response.status, { 403: 'ownersOnly', 409: 'inviteRefused' }), values };
+  }
 
   refresh();
   // The token cannot be read again, so it goes to the owner now, as a link to pass on.
-  return { saved: true, invitePath: `/${await getLocale()}/invitations#token=${data.token}` };
+  return {
+    saved: true,
+    invitePath: `/${await getLocale()}/invitations#token=${data.token}`,
+    emailed: data.emailSent === true,
+  };
 }
 
 export async function revokeInvitation(_: FormState, formData: FormData) {
@@ -192,8 +207,11 @@ export async function acceptInvitation(_: FormState, formData: FormData): Promis
   if (!token.success) return { error: 'invitationInvalid' };
 
   const api = await apiClient();
-  const { data, response } = await api.POST('/api/invitations/accept', { body: { token: token.data } });
-  if (!data) return { error: await failure(response.status, { 404: 'invitationInvalid' }, '/invitations') };
+  const { data, error, response } = await api.POST('/api/invitations/accept', { body: { token: token.data } });
+  if (!data) {
+    if (isEmailNotConfirmed(error)) return { error: 'emailNotConfirmed' };
+    return { error: await failure(response.status, { 404: 'invitationInvalid' }, '/invitations') };
+  }
 
   return redirect({ href: `/extranet/properties/${data.hotelId}/bookings`, locale: await getLocale() });
 }

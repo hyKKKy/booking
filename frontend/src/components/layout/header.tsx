@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/brand/logo';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { logout } from '@/features/auth/actions';
+import { EmailBanner } from '@/features/auth/email-banner';
 import { Link } from '@/i18n/navigation';
 import { getCurrentUser } from '@/lib/api/partner-queries';
 import { getRefreshToken, isSignedIn } from '@/lib/auth/session';
@@ -55,6 +56,7 @@ export async function Header() {
           )}
         </div>
       </div>
+      {user && !user.emailConfirmed && <EmailBanner email={user.email} />}
     </header>
   );
 }

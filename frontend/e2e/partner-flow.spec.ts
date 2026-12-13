@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { confirmEmail, emailedLink } from './mail';
+
 const admin = { email: process.env.E2E_ADMIN_EMAIL, password: process.env.E2E_ADMIN_PASSWORD };
 const run = Date.now().toString(36);
 const city = `Partnerville-${run}`;
@@ -16,6 +18,7 @@ test('a partner lists a property, an admin approves it and a guest stays there',
 
   // The partner adds a property, which starts in review.
   await register(partner, 'Test Partner', `partner-${run}@example.com`);
+  await confirmEmail(partner, `partner-${run}@example.com`);
   await partner.getByRole('link', { name: 'For partners' }).click();
   await partner.getByRole('link', { name: 'Add a property' }).click();
   await partner.getByLabel('Name').fill(hotelName);
@@ -107,6 +110,14 @@ test('a partner lists a property, an admin approves it and a guest stays there',
   await newcomer.getByRole('main').getByRole('button', { name: 'Sign in' }).click();
   await expect(newcomer.getByRole('heading', { name: hotelName })).toBeVisible();
   expect(requested.filter((url) => url.includes(link.split('#token=')[1]))).toEqual([]);
+
+  // The link and the account are not enough until the address is confirmed.
+  await guest.goto(link);
+  await guest.getByRole('button', { name: 'Accept' }).click();
+  await expect(guest.getByText('Confirm your email address first')).toBeVisible();
+  await confirmEmail(guest, `visitor-${run}@example.com`);
+  // The invitation also came by email, with the same token.
+  expect(await emailedLink(guest, `visitor-${run}@example.com`, 'invitations')).toContain(link.split('#token=')[1]);
 
   await guest.goto(link);
   await expect(guest.getByRole('heading', { name: hotelName })).toBeVisible();

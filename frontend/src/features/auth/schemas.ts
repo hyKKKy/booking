@@ -6,6 +6,9 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'passwordRequired').max(128, 'passwordLong'),
 });
 
+// The API's tokens: 32 random bytes as hex.
+export const confirmationToken = z.string().regex(/^[0-9A-F]{64}$/);
+
 export const registerSchema = z.object({
   name: z.string().trim().min(2, 'name').max(100, 'name'),
   email: z.string().trim().max(254, 'email').pipe(z.email('email')),
