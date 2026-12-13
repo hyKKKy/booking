@@ -15,13 +15,32 @@ namespace booking.Services.Photos
 
         // A decoded picture takes four bytes per pixel, so only a few are worked on at once.
         private readonly SemaphoreSlim _gate = new(2);
+        private readonly TimeSpan _maxWait;
 
-        public async Task<Result<ProcessedPhoto>> ProcessAsync(byte[] file, CancellationToken cancellationToken)
+        // Shorter than the time the web server waits for an answer.
+        public ImageProcessor() : this(TimeSpan.FromSeconds(8))
         {
-            await _gate.WaitAsync(cancellationToken);
+        }
+
+        public ImageProcessor(TimeSpan maxWait)
+        {
+            _maxWait = maxWait;
+        }
+
+        // The file is read only once it is its turn, so waiting requests do not hold it in memory.
+        public async Task<Result<ProcessedPhoto>> ProcessAsync(Stream file, int length, CancellationToken cancellationToken)
+        {
+            if (!await _gate.WaitAsync(_maxWait, cancellationToken))
+            {
+                return Result<ProcessedPhoto>.Failure(
+                    ErrorType.Unavailable, "Too many photos are being processed. Try again in a moment.");
+            }
+
             try
             {
-                return Process(file);
+                var content = new byte[length];
+                await file.ReadExactlyAsync(content, cancellationToken);
+                return Process(content);
             }
             finally
             {
@@ -53,8 +72,15 @@ namespace booking.Services.Photos
                 return Invalid($"The image must be at least {PhotoLimits.LongSideMin} by {PhotoLimits.ShortSideMin} pixels.");
             }
 
+            var size = DecodeSize(codec);
+            if ((long)size.Width * size.Height > PhotoLimits.DecodedPixelsMax)
+            {
+                return Invalid($"A PNG must not be larger than {PhotoLimits.DecodedPixelsMax / 1_000_000} megapixels.");
+            }
+
             using var srgb = SKColorSpace.CreateSrgb();
-            using var source = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul, srgb));
+            using var source = new SKBitmap(
+                new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Premul, srgb));
             if (codec.GetPixels(source.Info, source.GetPixels()) != SKCodecResult.Success)
             {
                 return Invalid("The image is damaged or incomplete.");
@@ -64,6 +90,22 @@ namespace booking.Services.Photos
             var (large, largeWidth, largeHeight) = Encode(source, origin, PhotoLimits.LargeSide);
             var (thumbnail, _, _) = Encode(source, origin, PhotoLimits.ThumbnailSide);
             return Result<ProcessedPhoto>.Success(new ProcessedPhoto(large, thumbnail, largeWidth, largeHeight));
+        }
+
+        // The smallest size the decoder can produce directly that still covers the large version.
+        private static SKSizeI DecodeSize(SKCodec codec)
+        {
+            var full = new SKSizeI(codec.Info.Width, codec.Info.Height);
+            for (var eighths = 1; eighths < 8; eighths++)
+            {
+                var size = codec.GetScaledDimensions(eighths / 8f);
+                if (Math.Max(size.Width, size.Height) >= PhotoLimits.LargeSide)
+                {
+                    return size;
+                }
+            }
+
+            return full;
         }
 
         // Scales down to fit maxSide (never up) and turns the picture the way the camera held it,

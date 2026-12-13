@@ -29,7 +29,13 @@ The mail server connection can be unencrypted only in Development. See `adr/0007
 The format is read from the file's content, the pixel count is checked before decoding, and only re-encoded
 copies are stored, so metadata and hidden content do not survive. Storage keys are made from ids, never from a
 file name. The bucket is private: an unapproved photo is served only to the hotel's team and admins, and others
-get `404`. See `adr/0008-hotel-photos.md`.
+get `404`.
+
+Two images are processed at once per instance; a request that waits longer than 8 seconds gets `503`, and a file
+is read into memory only when its turn comes, after the caller's right to add it is checked. Uploads go through
+their own route of the web server, which checks the origin, the session and the length and streams the body on, so
+large bodies are not accepted anywhere else. Photo requests are limited per client address: without
+`TRUSTED_PROXY_HOPS` and `ForwardedHeaders` all visitors share one limit. See `adr/0008-hotel-photos.md`.
 
 ## Client addresses (implemented)
 

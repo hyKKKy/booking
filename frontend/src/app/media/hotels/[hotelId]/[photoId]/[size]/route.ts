@@ -20,12 +20,22 @@ export async function GET(request: Request, { params }: Context) {
   }
 
   const token = await getAccessToken();
+  // The limit is on waiting for the answer only: a signal left running would also cut off a slow download.
+  const unanswered = new AbortController();
+  const timer = setTimeout(() => unanswered.abort(), TIMEOUT_MS);
   const response = await fetch(`${apiBaseUrl()}/api/hotels/${hotelId}/photos/${photoId}/${size}`, {
     cache: 'no-store',
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: unanswered.signal,
     headers: { ...forwardedFor(request.headers), ...(token && { Authorization: `Bearer ${token}` }) },
   }).catch(() => null);
-  if (!response?.ok) return new Response(null, { status: response?.status ?? 503 });
+  clearTimeout(timer);
+  if (!response?.ok) {
+    const retryAfter = response?.headers.get('Retry-After');
+    return new Response(null, {
+      status: response?.status ?? 503,
+      headers: { ...(retryAfter && { 'Retry-After': retryAfter }) },
+    });
+  }
 
   return new Response(response.body, {
     headers: {

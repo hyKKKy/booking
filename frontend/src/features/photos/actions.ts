@@ -8,32 +8,12 @@ import { apiClient } from '@/lib/api/client';
 import { errorKey, type ErrorKey } from '@/lib/api/errors';
 import { redirectToLogin } from '@/lib/auth/session';
 import { isGuid } from '@/lib/guid';
-import { PHOTO_MAX_BYTES, PHOTO_TYPES } from '@/lib/photos';
 
 async function outcome(response: Response, specific: Partial<Record<number, ErrorKey>> = {}): Promise<FormState> {
   if (response.status === 401) redirectToLogin(await getLocale(), '/extranet');
   // Also after a refusal: the list may have changed in the meantime.
   refresh();
   return response.ok ? { saved: true } : { error: errorKey(response.status, specific) };
-}
-
-export async function uploadPhoto(_: FormState, formData: FormData): Promise<FormState> {
-  const hotelId = String(formData.get('hotelId'));
-  const file = formData.get('file');
-  if (!isGuid(hotelId)) return { error: 'unknown' };
-  if (!(file instanceof File) || file.size === 0 || !PHOTO_TYPES.includes(file.type)) return { error: 'invalidPhoto' };
-  if (file.size > PHOTO_MAX_BYTES) return { error: 'photoTooLarge' };
-
-  const body = new FormData();
-  body.set('file', file);
-  const api = await apiClient();
-  const { response } = await api.POST('/api/hotels/{hotelId}/photos', {
-    params: { path: { hotelId } },
-    // The document describes the file as a string; what is sent is the form built here.
-    body: body as never,
-    bodySerializer: () => body,
-  });
-  return outcome(response, { 400: 'invalidPhoto', 409: 'tooManyPhotos' });
 }
 
 export async function reorderPhotos(_: FormState, formData: FormData): Promise<FormState> {

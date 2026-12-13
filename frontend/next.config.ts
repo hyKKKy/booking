@@ -17,10 +17,6 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  experimental: {
-    // Photo uploads go through a Server Action; the default limit is 1 MB.
-    serverActions: { bodySizeLimit: '9mb' },
-  },
   async headers() {
     return [
       {

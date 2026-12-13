@@ -29,5 +29,6 @@
   "invalidPhoto": "Choose a JPEG, PNG or WebP photo of at least 600 × 400 pixels",
   "photoTooLarge": "The photo is larger than 8 MB",
   "tooManyPhotos": "A property can have at most 20 photos",
-  "photosChanged": "The photos have changed in the meantime. Try again."
+  "photosChanged": "The photos have changed in the meantime. Try again.",
+  "sessionRenewed": "Your session was renewed. Send the photo again."
 }

@@ -89,7 +89,7 @@ namespace booking.Services.Photos
         }
 
         public async Task<Result<HotelPhotoDto>> AddAsync(
-            Guid hotelId, byte[] file, Actor actor, CancellationToken cancellationToken)
+            Guid hotelId, Stream file, int length, Actor actor, CancellationToken cancellationToken)
         {
             if (!await CanChangeAsync(hotelId, actor, cancellationToken))
             {
@@ -102,7 +102,7 @@ namespace booking.Services.Photos
                 return TooMany();
             }
 
-            var processed = await _processor.ProcessAsync(file, cancellationToken);
+            var processed = await _processor.ProcessAsync(file, length, cancellationToken);
             if (!processed.IsSuccess)
             {
                 return Result<HotelPhotoDto>.Failure(processed.Error!.Type, processed.Error.Message);
@@ -258,7 +258,10 @@ namespace booking.Services.Photos
             }
             catch (DbUpdateConcurrencyException)
             {
-                return Result.Failure(ErrorType.Conflict, "The photo was changed in the meantime.");
+                // Deleted by the hotel, or changed by another request.
+                return await _context.HotelPhotos.AnyAsync(p => p.Id == photoId, cancellationToken)
+                    ? Result.Failure(ErrorType.Conflict, "The photo was changed in the meantime.")
+                    : Result.Failure(ErrorType.NotFound, "Photo not found.");
             }
 
             return Result.Success();

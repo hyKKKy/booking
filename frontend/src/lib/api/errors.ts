@@ -30,7 +30,8 @@ export type ErrorKey =
   | 'invalidPhoto'
   | 'photoTooLarge'
   | 'tooManyPhotos'
-  | 'photosChanged';
+  | 'photosChanged'
+  | 'sessionRenewed';
 
 export class ApiError extends Error {
   constructor(public readonly status: number) {

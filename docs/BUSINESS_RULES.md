@@ -22,7 +22,7 @@
 
 - A hotel has at most 20 photos, in an order its team chooses.
 - A file is a JPEG, PNG or WebP of at most 8 MB, at least 600 px on the long side and 400 px on the short one,
-  and at most 50 megapixels.
+  and at most 50 megapixels (25 for PNG, which cannot be decoded scaled down).
 - A partner's photo is `Pending` until an admin approves or rejects it; the hotel stays published meanwhile.
   An admin can reject an approved photo later. An admin's own upload is approved at once.
 - Guests see approved photos of active hotels only. The first of them is the cover.

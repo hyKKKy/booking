@@ -1,3 +1,4 @@
+using booking.Common;
 using booking.Services.Photos;
 using SkiaSharp;
 
@@ -6,6 +7,9 @@ namespace booking.UnitTests
     public class ImageProcessorTests
     {
         private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+        private static Task<Result<ProcessedPhoto>> Process(ImageProcessor processor, byte[] file) =>
+            processor.ProcessAsync(new MemoryStream(file), file.Length, Ct);
 
         // A landscape picture with a red top-left quarter and a lime top-right quarter.
         private static byte[] Jpeg(int width = 800, int height = 600, byte? orientation = null)
@@ -68,7 +72,7 @@ namespace booking.UnitTests
         {
             using var processor = new ImageProcessor();
 
-            var result = await processor.ProcessAsync(Jpeg(orientation: orientation), Ct);
+            var result = await Process(processor, Jpeg(orientation: orientation));
 
             Assert.True(result.IsSuccess);
             using var large = SKBitmap.Decode(result.Value!.Large);
@@ -83,7 +87,7 @@ namespace booking.UnitTests
         {
             using var processor = new ImageProcessor();
 
-            var result = await processor.ProcessAsync(Jpeg(3200, 2400, orientation: 1), Ct);
+            var result = await Process(processor, Jpeg(3200, 2400, orientation: 1));
 
             Assert.True(result.IsSuccess);
             using var large = SKBitmap.Decode(result.Value!.Large);
@@ -104,7 +108,7 @@ namespace booking.UnitTests
         {
             using var processor = new ImageProcessor();
 
-            var result = await processor.ProcessAsync(Jpeg(width, height), Ct);
+            var result = await Process(processor, Jpeg(width, height));
 
             Assert.False(result.IsSuccess);
         }
@@ -115,9 +119,9 @@ namespace booking.UnitTests
             using var processor = new ImageProcessor();
             byte[] gif = "GIF89a"u8.ToArray();
 
-            Assert.False((await processor.ProcessAsync("<svg/>"u8.ToArray(), Ct)).IsSuccess);
-            Assert.False((await processor.ProcessAsync(gif, Ct)).IsSuccess);
-            Assert.False((await processor.ProcessAsync([], Ct)).IsSuccess);
+            Assert.False((await Process(processor, "<svg/>"u8.ToArray())).IsSuccess);
+            Assert.False((await Process(processor, gif)).IsSuccess);
+            Assert.False((await Process(processor, [])).IsSuccess);
         }
 
         [Fact]
@@ -126,7 +130,7 @@ namespace booking.UnitTests
             using var processor = new ImageProcessor();
             var jpeg = Jpeg();
 
-            var result = await processor.ProcessAsync(jpeg[..(jpeg.Length / 2)], Ct);
+            var result = await Process(processor, jpeg[..(jpeg.Length / 2)]);
 
             Assert.False(result.IsSuccess);
         }
@@ -135,18 +139,64 @@ namespace booking.UnitTests
         public async Task A_small_file_that_claims_an_enormous_picture_is_refused_before_decoding()
         {
             using var processor = new ImageProcessor();
+            var png = PngClaiming(20_000, 20_000);
+
+            var result = await Process(processor, png);
+
+            Assert.False(result.IsSuccess);
+            Assert.Contains("megapixels", result.Error!.Message);
+        }
+
+        // A PNG header that claims the given size; the pixels behind it do not matter.
+        private static byte[] PngClaiming(int width, int height)
+        {
             using var bitmap = new SKBitmap(800, 600);
             using var encoded = bitmap.Encode(SKEncodedImageFormat.Png, 100);
             var png = encoded.ToArray();
             // The size is in the IHDR chunk: bytes 16-23, followed by a checksum over bytes 12-28.
-            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(png.AsSpan(16), 20_000);
-            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(png.AsSpan(20), 20_000);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(png.AsSpan(16), width);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(png.AsSpan(20), height);
             System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(29), Crc32(png.AsSpan(12, 17)));
+            return png;
+        }
 
-            var result = await processor.ProcessAsync(png, Ct);
+        [Fact]
+        public async Task A_png_too_big_to_hold_in_memory_is_refused()
+        {
+            using var processor = new ImageProcessor();
+
+            var result = await Process(processor, PngClaiming(6000, 5000));
 
             Assert.False(result.IsSuccess);
-            Assert.Contains("megapixels", result.Error!.Message);
+            Assert.Contains("PNG", result.Error!.Message);
+        }
+
+        [Fact]
+        public async Task A_request_that_cannot_get_a_turn_in_time_is_told_to_try_later()
+        {
+            using var processor = new ImageProcessor(TimeSpan.FromMilliseconds(100));
+            var release = new TaskCompletionSource();
+            var busy = Enumerable.Range(0, 2)
+                .Select(_ => processor.ProcessAsync(new BlockedStream(release.Task), 10, Ct))
+                .ToList();
+
+            var third = await Process(processor, Jpeg());
+            release.SetResult();
+            await Task.WhenAll(busy);
+
+            Assert.Equal(ErrorType.Unavailable, third.Error!.Type);
+            Assert.True((await Process(processor, Jpeg())).IsSuccess);
+        }
+
+        // Holds its reader until released, the way a slow upload would.
+        private sealed class BlockedStream(Task release) : MemoryStream(new byte[10])
+        {
+            public override async ValueTask<int> ReadAsync(
+                Memory<byte> buffer, CancellationToken cancellationToken = default)
+            {
+                await release;
+                return await base.ReadAsync(buffer, cancellationToken);
+            }
         }
 
         private static uint Crc32(ReadOnlySpan<byte> data)

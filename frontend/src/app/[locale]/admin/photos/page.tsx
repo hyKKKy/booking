@@ -59,6 +59,8 @@ export default async function PhotoModerationPage({ params, searchParams }: Prop
                     width={photo.width}
                     height={photo.height}
                     unoptimized
+                    // Fetched at once: these requests do not refresh an access token that expires later.
+                    loading="eager"
                     className="aspect-4/3 w-full object-cover"
                   />
                 </a>

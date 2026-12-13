@@ -26,6 +26,8 @@ namespace booking.Common
         public const int ShortSideMin = 400;
         // A small file can describe an enormous picture, so the size is checked before decoding.
         public const long PixelsMax = 50_000_000;
+        // What is actually held in memory. JPEG and WebP are decoded scaled down; PNG cannot be.
+        public const long DecodedPixelsMax = 25_000_000;
 
         public const int LargeSide = 1600;
         public const int ThumbnailSide = 480;

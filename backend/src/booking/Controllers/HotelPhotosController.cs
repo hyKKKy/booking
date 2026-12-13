@@ -54,6 +54,7 @@ namespace booking.Controllers
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
         public async Task<IActionResult> AddPhoto(Guid hotelId, IFormFile file, CancellationToken cancellationToken)
         {
             var actor = this.GetActor();
@@ -69,10 +70,8 @@ namespace booking.Controllers
                     statusCode: StatusCodes.Status400BadRequest);
             }
 
-            using var content = new MemoryStream((int)file.Length);
-            await file.CopyToAsync(content, cancellationToken);
-
-            var result = await _photos.AddAsync(hotelId, content.ToArray(), actor, cancellationToken);
+            await using var content = file.OpenReadStream();
+            var result = await _photos.AddAsync(hotelId, content, (int)file.Length, actor, cancellationToken);
             return result.IsSuccess
                 ? CreatedAtAction(nameof(GetPhotos), new { hotelId }, result.Value)
                 : this.ToProblem(result.Error!);

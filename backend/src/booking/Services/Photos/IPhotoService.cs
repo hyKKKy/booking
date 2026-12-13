@@ -21,7 +21,9 @@ namespace booking.Services.Photos
         Task<Result<PhotoFile>> OpenAsync(
             Guid hotelId, Guid photoId, PhotoSize size, Actor? actor, CancellationToken cancellationToken);
 
-        Task<Result<HotelPhotoDto>> AddAsync(Guid hotelId, byte[] file, Actor actor, CancellationToken cancellationToken);
+        // The file is read only after the caller's right to add it is checked.
+        Task<Result<HotelPhotoDto>> AddAsync(
+            Guid hotelId, Stream file, int length, Actor actor, CancellationToken cancellationToken);
 
         Task<Result> ReorderAsync(Guid hotelId, IReadOnlyList<Guid> photoIds, Actor actor, CancellationToken cancellationToken);
 

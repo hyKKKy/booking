@@ -202,7 +202,7 @@ with `"code": "email.not_confirmed"`. Price body: `{ "from": "2030-05-01", "to":
 |---|---|---|
 | `GET /api/hotels/{hotelId}/photos` | anyone for an active hotel | `200` photos in the hotel's order; the team and admins also get unapproved ones |
 | `GET /api/hotels/{hotelId}/photos/{photoId}/large`, `/thumbnail` | as above, per photo | `200 image/webp`; `404` when the caller may not see it |
-| `POST /api/hotels/{hotelId}/photos` | team, admin | `multipart/form-data`, field `file`: `201`; `400` unusable file; `409` 20 photos already |
+| `POST /api/hotels/{hotelId}/photos` | team, admin | `multipart/form-data`, field `file`: `201`; `400` unusable file; `409` 20 photos already; `503` too many photos being processed |
 | `PUT /api/hotels/{hotelId}/photos/order` | team, admin | `{ "photoIds": [...] }` with every photo once: `204`; `409` otherwise |
 | `DELETE /api/hotels/{hotelId}/photos/{photoId}` | team, admin | `204` |
 | `POST /api/hotels/{hotelId}/photos/{photoId}/approve`, `/reject` | admin | `204`; `409` already so |
