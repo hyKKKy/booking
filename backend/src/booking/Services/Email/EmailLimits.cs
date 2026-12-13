@@ -23,6 +23,9 @@ namespace booking.Services.Email
 
         public const int BatchSize = 20;
 
+        // Shorter than the shortest retry delay, which doubles as the sender's claim on the message.
+        public static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(45);
+
         // Sent and given-up records are kept this long. Must cover the daily limit above.
         public static readonly TimeSpan Retention = TimeSpan.FromDays(7);
     }

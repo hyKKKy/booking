@@ -22,9 +22,11 @@ export function Invitation({ signedIn }: { signedIn: boolean }) {
   useEffect(() => {
     if (!token || !signedIn) return;
     let ignore = false;
-    void lookUpInvitation(token).then((lookup) => {
-      if (!ignore) setFound({ token, lookup });
-    });
+    void lookUpInvitation(token)
+      .catch((): InvitationLookup => ({ error: 'unavailable' }))
+      .then((lookup) => {
+        if (!ignore) setFound({ token, lookup });
+      });
     return () => {
       ignore = true;
     };

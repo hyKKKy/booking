@@ -91,10 +91,13 @@ namespace booking.Services.Email
                 return false;
             }
 
+            // The whole attempt ends before the claim does, so another instance does not start a second one.
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(EmailLimits.SendTimeout);
             try
             {
                 await transport.SendAsync(
-                    new OutgoingEmail(message.Recipient, message.Subject, message.Body!), cancellationToken);
+                    new OutgoingEmail(message.Recipient, message.Subject, message.Body!), timeout.Token);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

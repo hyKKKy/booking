@@ -8,10 +8,12 @@ namespace booking.Services.Email
                 .BindConfiguration(EmailOptions.SectionName)
                 .ValidateDataAnnotations()
                 .Validate<IHostEnvironment>(
+                    (options, environment) => environment.IsDevelopment() || options.Security != SmtpSecurity.None,
+                    "Email:Security can be None only in Development: the password and the links would travel in clear.")
+                .Validate<IHostEnvironment>(
                     (options, environment) => !environment.IsProduction()
-                        || (options.Security != SmtpSecurity.None
-                            && options.WebBaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)),
-                    "In production Email:Security cannot be None and Email:WebBaseUrl must use https.")
+                        || options.WebBaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase),
+                    "In production Email:WebBaseUrl must use https.")
                 .ValidateOnStart();
             services.AddSingleton<IEmailTransport, SmtpEmailTransport>();
             services.AddScoped<IEmailOutbox, EmailOutbox>();

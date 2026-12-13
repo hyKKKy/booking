@@ -40,12 +40,17 @@ namespace booking.Services.Auth
             return true;
         }
 
+        // Both methods below lock the user's row before anything else. In a different order a confirmation and
+        // a resend arriving together would each wait for what the other holds.
+        private Task LockUserAsync(Guid userId, CancellationToken cancellationToken) =>
+            context.Database.ExecuteSqlAsync(
+                $"""SELECT 1 FROM "Users" WHERE "Id" = {userId} FOR NO KEY UPDATE""", cancellationToken);
+
         public async Task<Result> ResendAsync(Guid userId, CancellationToken cancellationToken)
         {
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-            // One resend of an account at a time: there is a single row per account to replace.
-            await context.Database.ExecuteSqlAsync(
-                $"""SELECT 1 FROM "Users" WHERE "Id" = {userId} FOR NO KEY UPDATE""", cancellationToken);
+            // Also one resend of an account at a time: there is a single row per account to replace.
+            await LockUserAsync(userId, cancellationToken);
 
             var user = await context.Users
                 .Where(u => u.Id == userId)
@@ -76,6 +81,7 @@ namespace booking.Services.Auth
             var hash = Hash(token);
             var now = time.GetUtcNow();
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+            await LockUserAsync(userId, cancellationToken);
             // Deleting is what takes the token, so it works once even if two requests arrive together.
             int taken = await context.EmailConfirmations
                 .Where(c => c.UserId == userId && c.TokenHash == hash && c.ExpiresAt > now)

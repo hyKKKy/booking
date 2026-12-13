@@ -10,6 +10,7 @@ namespace booking.DTOs.Invitations
         [Required(ErrorMessage = "Email is required.")]
         [StringLength(UserLimits.EmailMax, ErrorMessage = "Email cannot exceed {1} characters.")]
         [EmailAddress(ErrorMessage = "Email is not valid.")]
+        [BareEmailAddress(ErrorMessage = "Email is not valid.")]
         public required string Email { get; set; }
 
         [JsonConverter(typeof(JsonStringEnumConverter<MemberRole>))]

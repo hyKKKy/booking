@@ -119,6 +119,53 @@ namespace booking.IntegrationTests
         }
 
         [Fact]
+        public async Task ConfirmingWhileAskingForANewLink_DoesNotDeadlock()
+        {
+            for (var round = 0; round < 20; round++)
+            {
+                await RegisterAsync($"race{round}@example.test");
+                var token = TokenIn(await SendAndTakeLastAsync());
+                var client = Fixture.CreateClientFor(await LoadUserAsync($"race{round}@example.test"));
+
+                var statuses = await RunInParallelAsync<HttpStatusCode>(
+                [
+                    async () => (await ConfirmAsync(client, token)).StatusCode,
+                    async () => (await client.PostAsync(Resend, null, Ct)).StatusCode
+                ]);
+
+                Assert.DoesNotContain(HttpStatusCode.InternalServerError, statuses);
+            }
+        }
+
+        [Theory]
+        [InlineData("Call now <victim@example.test>")]
+        [InlineData("<victim@example.test>")]
+        [InlineData("a,victim@example.test")]
+        public async Task OnlyABareAddress_IsAccepted(string email)
+        {
+            var owner = await Data.AddUserAsync();
+            var hotel = await Data.AddHotelAsync();
+            await Data.AddMemberAsync(hotel, owner);
+
+            var registration = await RegisterAsync(email);
+            var invitation = await Fixture.CreateClientFor(owner).PostAsJsonAsync(
+                $"/api/hotels/{hotel}/invitations", new { email, role = "Manager" }, Ct);
+
+            Assert.Equal(HttpStatusCode.BadRequest, registration.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, invitation.StatusCode);
+            Assert.Equal(0, await SendDueAsync());
+        }
+
+        [Fact]
+        public void OutsideDevelopment_AnUnencryptedMailServerStopsTheStart()
+        {
+            var failure = Assert.ThrowsAny<Exception>(() => Fixture.CreateCustomClient(
+                new Dictionary<string, string?> { ["Email:Security"] = "None" }));
+
+            Assert.Contains("Email:Security", failure.ToString());
+        }
+
+        [Fact]
         public async Task AConfirmedAccount_IsSentNothing()
         {
             var user = await Data.AddUserAsync();

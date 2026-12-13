@@ -26,6 +26,8 @@ invitation, and the API could not send anything.
 - A queued message holds a usable link until it is sent or given up (6 attempts over about 5 hours), then the
   body is erased.
 - Accounts made before this change are unconfirmed and can ask for a link.
+- Password reset, when it comes, has to revoke every session of the account: whoever registered the address may
+  still be signed in.
 - An address registered by someone else cannot be taken back until password reset exists.
 - Emails are in English only: the repository keeps other languages in the web app's message files, and the API
   does not know the reader's language.

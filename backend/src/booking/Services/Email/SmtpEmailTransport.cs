@@ -17,7 +17,8 @@ namespace booking.Services.Email
 
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(settings.FromName, settings.FromAddress));
-            message.To.Add(MailboxAddress.Parse(email.Recipient));
+            // Not Parse: the value is an address and nothing else, never "name <address>".
+            message.To.Add(new MailboxAddress(string.Empty, email.Recipient));
             message.Subject = email.Subject;
             message.Body = new TextPart("plain") { Text = email.Body };
 
@@ -35,7 +36,14 @@ namespace booking.Services.Email
             }
 
             await client.SendAsync(new SendRequest(message), cancellationToken);
-            await client.DisconnectAsync(true, cancellationToken);
+            try
+            {
+                await client.DisconnectAsync(true, cancellationToken);
+            }
+            catch (Exception)
+            {
+                // The server already has the message. Reporting a failure here would send it twice.
+            }
         }
     }
 }

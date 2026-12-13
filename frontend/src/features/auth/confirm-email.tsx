@@ -12,9 +12,14 @@ import { useFragmentToken } from '@/lib/use-fragment-token';
 import { confirmEmail, type ConfirmationState } from './confirmation-actions';
 
 export function ConfirmEmail({ signedIn }: { signedIn: boolean }) {
+  const token = useFragmentToken('bp_confirmation');
+  // A new link starts afresh, without the outcome of the previous one.
+  return <Confirmation key={token} token={token} signedIn={signedIn} />;
+}
+
+function Confirmation({ token, signedIn }: { token: string | null | undefined; signedIn: boolean }) {
   const t = useTranslations('auth.confirm');
   const errors = useTranslations('errors');
-  const token = useFragmentToken('bp_confirmation');
   const [state, action, pending] = useActionState<ConfirmationState, FormData>(confirmEmail, {});
 
   if (state.done) {

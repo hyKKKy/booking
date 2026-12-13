@@ -21,7 +21,8 @@ expected to keep them out of reach of page scripts (an HttpOnly cookie set by th
 Adding a property, inviting and accepting an invitation need a confirmed email, read from the database on each
 request. Confirming takes the emailed link and a sign-in to the same account. Only a hash of the token is stored;
 it works once, for 24 hours. At most 5 emails of a kind reach one address per day, and a user may ask for a new
-link 3 times a minute. See `adr/0007-email-confirmation-and-outbox.md`.
+link 3 times a minute. Registration and invitations accept a bare address only, not `name <address>`.
+The mail server connection can be unencrypted only in Development. See `adr/0007-email-confirmation-and-outbox.md`.
 
 ## Client addresses (implemented)
 
@@ -64,6 +65,8 @@ Known limitations (planned work):
 - Someone can register another person's address. The account stays unconfirmed, but its owner cannot take the
   address back until password reset exists.
 - The daily limit per address can be used up by others, delaying a real email to it by a day.
+- The limit counts addresses as written. `name+tag@` variants of one mailbox each get their own, so only the
+  sign-in limit per client address bounds them.
 - No audit trail of who confirmed, cancelled or changed what.
 - No password reset or password change yet. Logging out does not cancel an access
   token that was already issued (at most 15 minutes).
