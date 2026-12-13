@@ -14,6 +14,9 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
+    groups:
+      nuget-minor-and-patch:
+        update-types: ['minor', 'patch']
     ignore:
       # Major upgrades are done by hand together with the target framework.
       - dependency-name: '*'
