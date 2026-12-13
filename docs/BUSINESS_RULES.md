@@ -9,8 +9,11 @@
 - Owners and managers change the hotel, its room types, rooms and prices, and handle its bookings.
 - When a member changes an active hotel's name, address or city, it goes back to `PendingReview` and is hidden
   until approved again. Existing bookings stay.
-- A partner can have at most 5 hotels waiting for review.
-- Only owners (and admins) add and remove members. A hotel cannot lose its last owner.
+- A partner can have at most 5 hotels waiting for review, counted by who added them.
+- Only owners (and admins) invite and remove members. A hotel cannot lose its last owner.
+- People join a team by accepting an invitation: it takes the link and an account with the invited email, lasts
+  7 days and works once. A new invitation to the same email replaces the old; at most 20 are open per hotel.
+- Removing a member cancels the invitations they sent or received for that hotel.
 - A hotel sees the guest's name and email only while the booking is active.
 
 ## Stay

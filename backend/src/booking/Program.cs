@@ -51,6 +51,7 @@ builder.Services.AddScoped<IPriceOverrideService, PriceOverrideService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IMemberService, MemberService>();
+builder.Services.AddScoped<IInvitationService, InvitationService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -94,6 +95,7 @@ builder.Services.AddOpenApi(options =>
 });
 
 
+builder.Services.AddTrustedProxies(builder.Configuration);
 builder.Services.AddApiRateLimiting();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -106,6 +108,8 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+// First, so that everything after it sees the client's address and not the proxy's.
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())

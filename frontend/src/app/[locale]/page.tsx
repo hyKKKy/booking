@@ -1,6 +1,7 @@
 import type { Locale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { buttonVariants } from '@/components/ui/button';
 import { Diamond } from '@/components/ui/diamond';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { defaultStay, stayQuery } from '@/features/search/params';
@@ -69,6 +70,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
             <p className="text-[15px] text-muted">{t(`values.${key}.text`)}</p>
           </div>
         ))}
+      </section>
+
+      <section className="border-y border-gold bg-gold-soft">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 py-12 sm:px-6">
+          <div className="flex max-w-xl flex-col gap-2">
+            <p className="label-caps">{t('partner.kicker')}</p>
+            <h2 className="text-3xl">{t('partner.title')}</h2>
+            <p>{t('partner.text')}</p>
+          </div>
+          <Link href="/extranet/properties/new" className={buttonVariants({ variant: 'primary' })}>
+            {t('partner.action')}
+          </Link>
+        </div>
       </section>
     </>
   );

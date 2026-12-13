@@ -83,6 +83,7 @@ namespace booking.Controllers
         [HttpPost]
         [Authorize]
         [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
+        [ProducesResponseType<RoomTypeDto>(StatusCodes.Status201Created)]
         public async Task<IActionResult> CreateRoomType(CreateRoomTypeDto dto, CancellationToken cancellationToken)
         {
             var actor = this.GetActor();

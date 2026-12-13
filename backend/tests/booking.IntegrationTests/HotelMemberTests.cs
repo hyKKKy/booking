@@ -18,27 +18,21 @@ namespace booking.IntegrationTests
             return (hotel, owner, Fixture.CreateClientFor(owner));
         }
 
-        private static Task<HttpResponseMessage> AddAsync(HttpClient client, Guid hotel, string email, object role) =>
-            client.PostAsJsonAsync($"/api/hotels/{hotel}/members", new { email, role }, Ct);
-
         private Task<int> CountOwnersAsync(Guid hotel) =>
             Fixture.WithDbAsync(context =>
                 context.HotelMembers.CountAsync(m => m.HotelId == hotel && m.Role == MemberRole.Owner, Ct));
 
         [Fact]
-        public async Task Owner_AddsListsAndRemovesAManager()
+        public async Task Owner_ListsAndRemovesAManager()
         {
             var (hotel, _, client) = await OwnedHotelAsync();
             var user = await Data.AddUserAsync();
+            await Data.AddMemberAsync(hotel, user, MemberRole.Manager);
 
-            var added = await AddAsync(client, hotel, user.Email!.ToUpperInvariant(), "Manager");
-            var again = await AddAsync(client, hotel, user.Email, "Owner");
             var list = await client.GetFromJsonAsync<List<MemberDto>>($"/api/hotels/{hotel}/members", Ct);
             var removed = await client.DeleteAsync($"/api/hotels/{hotel}/members/{user.Id}", Ct);
             var removedAgain = await client.DeleteAsync($"/api/hotels/{hotel}/members/{user.Id}", Ct);
 
-            Assert.Equal(HttpStatusCode.Created, added.StatusCode);
-            Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
             Assert.Equal(2, list!.Count);
             Assert.Contains(list, m => m.UserId == user.Id && m.Role == MemberRole.Manager);
             Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
@@ -56,25 +50,11 @@ namespace booking.IntegrationTests
             var path = $"/api/hotels/{hotel}/members";
 
             Assert.Equal(HttpStatusCode.Forbidden, (await asManager.GetAsync(path, Ct)).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await AddAsync(asManager, hotel, manager.Email!, "Owner")).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await asManager.DeleteAsync($"{path}/{owner.Id}", Ct)).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await asStranger.GetAsync(path, Ct)).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await asStranger.DeleteAsync($"{path}/{owner.Id}", Ct)).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await Fixture.CreateAnonymousClient().GetAsync(path, Ct)).StatusCode);
             Assert.Equal(1, await CountOwnersAsync(hotel));
-        }
-
-        [Theory]
-        [InlineData("Guest")]
-        [InlineData(7)]
-        public async Task AddMember_UnknownRole_ReturnsBadRequest(object role)
-        {
-            var (hotel, _, client) = await OwnedHotelAsync();
-            var user = await Data.AddUserAsync();
-
-            var response = await AddAsync(client, hotel, user.Email!, role);
-
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
         [Fact]

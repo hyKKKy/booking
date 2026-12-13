@@ -51,12 +51,18 @@ Notes:
 - The first run pulls the `postgres:17` image. Set `TESTCONTAINERS_RYUK_DISABLED=true` only if your
   environment cannot run the Ryuk cleanup container.
 
+Invitations are covered by their authorization matrix, expiry, revocation, reuse and parallel acceptance;
+forwarded headers by requests from a trusted and from an unknown peer.
+
 ## Web application (`frontend/`)
 
 `npm test` runs Vitest without a browser or an API: stay dates, search parameters, result filtering and
 paging, the return-path check after sign-in, token refresh (one call per token, no sign-out when the API is
-down), error codes, cancellation rules, registration limits, and equal keys in both translation files.
+down), error codes, cancellation rules, registration limits, the price calendar (months and date ranges), the
+actions offered to a property's staff, partner form limits, and equal keys in both translation files.
 
-`npm run test:e2e` runs one Playwright scenario against a running database, API and web app: search, sign-up,
-booking, token refresh, payment, cancellation and sign-out. It is not part of CI yet (see
+`npm run test:e2e` runs two Playwright scenarios against a running database, API and web app. The traveler:
+search, sign-up, booking, token refresh, payment, cancellation and sign-out. The partner: adding a property,
+moderation, rooms and prices, check-in and check-out, the team, suspension, and pages that must not exist for
+others. They are not part of CI yet (see
 [frontend/README.md](../frontend/README.md)).

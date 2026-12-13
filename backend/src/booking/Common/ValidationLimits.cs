@@ -15,6 +15,15 @@ namespace booking.Common
         public const int PendingPerOwnerMax = 5;
     }
 
+    public static class InvitationLimits
+    {
+        public const int LifetimeDays = 7;
+        public const int PendingPerHotelMax = 20;
+
+        // Longer than the tokens issued, only to stop absurd request sizes.
+        public const int TokenMax = 128;
+    }
+
     public static class RoomTypeLimits
     {
         public const int NameMin = 2;

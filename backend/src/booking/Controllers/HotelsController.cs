@@ -38,6 +38,7 @@ namespace booking.Controllers
         [HttpPost]
         [Authorize]
         [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
+        [ProducesResponseType<HotelDto>(StatusCodes.Status201Created)]
         public async Task<IActionResult> CreateHotel(CreateHotelDto dto)
         {
             var actor = this.GetActor();
@@ -51,7 +52,8 @@ namespace booking.Controllers
                 Name = dto.Name,
                 Address = dto.Address,
                 City = dto.City,
-                Description = dto.Description
+                Description = dto.Description,
+                CreatedByUserId = actor.UserId
             };
 
             // One transaction with the partner's row locked, so parallel requests cannot pass the limit together.
@@ -60,8 +62,8 @@ namespace booking.Controllers
             {
                 await _context.Database.ExecuteSqlAsync(
                     $"""SELECT 1 FROM "Users" WHERE "Id" = {actor.UserId} FOR NO KEY UPDATE""");
-                int pending = await _context.HotelMembers.CountAsync(m => m.UserId == actor.UserId
-                    && m.Role == MemberRole.Owner && m.Hotel.Status == HotelStatus.PendingReview);
+                int pending = await _context.Hotels.CountAsync(h =>
+                    h.CreatedByUserId == actor.UserId && h.Status == HotelStatus.PendingReview);
                 if (pending >= HotelLimits.PendingPerOwnerMax)
                 {
                     return Problem(

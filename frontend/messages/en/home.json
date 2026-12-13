@@ -3,11 +3,36 @@
   "title": "Stays fit for a king",
   "subtitle": "The full price for your dates, before you pay.",
   "destinations": "Popular destinations",
-  "city": { "odesa": "Odesa", "lviv": "Lviv", "kyiv": "Kyiv", "frankivsk": "Ivano-Frankivsk" },
-  "cityNote": { "odesa": "By the sea", "lviv": "Old town", "kyiv": "City break", "frankivsk": "Gateway to the Carpathians" },
+  "city": {
+    "odesa": "Odesa",
+    "lviv": "Lviv",
+    "kyiv": "Kyiv",
+    "frankivsk": "Ivano-Frankivsk"
+  },
+  "cityNote": {
+    "odesa": "By the sea",
+    "lviv": "Old town",
+    "kyiv": "City break",
+    "frankivsk": "Gateway to the Carpathians"
+  },
   "values": {
-    "price": { "title": "Price for the whole stay", "text": "Pick the dates and see the total, not a price \"from\"." },
-    "cancel": { "title": "Cancel before check-in", "text": "A paid booking is refunded in full when cancelled before the check-in date." },
-    "hold": { "title": "No double booking", "text": "While you check out, the room is held for you for 15 minutes." }
+    "price": {
+      "title": "Price for the whole stay",
+      "text": "Pick the dates and see the total, not a price \"from\"."
+    },
+    "cancel": {
+      "title": "Cancel before check-in",
+      "text": "A paid booking is refunded in full when cancelled before the check-in date."
+    },
+    "hold": {
+      "title": "No double booking",
+      "text": "While you check out, the room is held for you for 15 minutes."
+    }
+  },
+  "partner": {
+    "kicker": "For property owners",
+    "title": "Become a BooKing partner",
+    "text": "Prices by date, rooms and bookings in one place.",
+    "action": "Add a property"
   }
 }

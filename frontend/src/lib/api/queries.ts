@@ -66,7 +66,7 @@ function toOffer(dto: Schemas['RoomTypeSearchResultDto']): RoomOffer {
   };
 }
 
-function toBooking(dto: Schemas['BookingDto']): Booking {
+export function toBooking(dto: Schemas['BookingDto']): Booking {
   return {
     id: dto.id!,
     roomTypeId: dto.roomTypeId!,
@@ -80,7 +80,7 @@ function toBooking(dto: Schemas['BookingDto']): Booking {
 }
 
 /** Returns the data, or null for "not found"; any other failure is thrown. */
-function unwrap<T>({ data, response }: { data?: T; response: Response }): T | null {
+export function unwrap<T>({ data, response }: { data?: T; response: Response }): T | null {
   if (response.status === 404) return null;
   if (!response.ok || data === undefined) throw new ApiError(response.status);
   return data;
@@ -100,7 +100,7 @@ export const getHotel = cache(async (id: string): Promise<Hotel | null> => {
   return dto && { id: dto.id!, name: dto.name, city: dto.city, address: dto.address, description: dto.description ?? null };
 });
 
-function toRoomType(dto: Schemas['RoomTypeDto']): RoomType {
+export function toRoomType(dto: Schemas['RoomTypeDto']): RoomType {
   return {
     id: dto.id!,
     hotelId: dto.hotelId!,

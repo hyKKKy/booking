@@ -1,0 +1,10 @@
+{
+  "title": "Moderation",
+  "statuses": "Properties by status",
+  "empty": "Nothing here",
+  "open": "Open",
+  "approve": "Approve",
+  "suspend": "Suspend",
+  "suspendNote": "Guests will no longer find or book the property. Existing bookings stay.",
+  "suspendConfirm": "Yes, suspend"
+}

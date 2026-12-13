@@ -23,5 +23,5 @@ managers who run their own hotels and see nothing of anyone else's.
 - One database lookup per partner request; no claims to keep in step.
 - Every new endpoint that touches a hotel's data must use these checks. The integration tests hold an
   authorization matrix for them.
-- Owners add members directly by email, without an invitation the other person accepts.
+- People join a team through invitations they accept (ADR 0006).
 - Suspending a hotel hides it and stops new bookings; existing bookings stay and can still be handled.

@@ -36,28 +36,6 @@ namespace booking.Controllers
             return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
         }
 
-        [HttpPost]
-        [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
-        [ProducesResponseType<MemberDto>(StatusCodes.Status201Created)]
-        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-        public async Task<IActionResult> AddMember(Guid hotelId, AddMemberDto dto, CancellationToken cancellationToken)
-        {
-            var actor = this.GetActor();
-            if (actor == null)
-            {
-                return Unauthorized();
-            }
-
-            var result = await _members.AddAsync(hotelId, dto, actor, cancellationToken);
-            return result.IsSuccess
-                ? CreatedAtAction(nameof(GetMembers), new { hotelId }, result.Value)
-                : this.ToProblem(result.Error!);
-        }
-
         [HttpDelete("{userId:guid}")]
         [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]

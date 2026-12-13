@@ -15,12 +15,13 @@ Requests are limited per minute (fixed window). Over the limit the API answers `
 | search | `GET /api/search/room-types` | client IP address | 60 / min |
 | booking, writes | create, pay, cancel, confirm, check-in, check-out | signed-in user (IP address if not signed in) | 10 / min |
 | booking, reads | `GET /api/bookings/my`, `GET /api/bookings/{id}`, its payment | signed-in user (IP address if not signed in) | 60 / min |
-| partner writes | changes to hotels, room types, rooms, prices and members | signed-in user | 30 / min |
+| partner writes | changes to hotels, room types, rooms, prices, members and invitations; previewing and accepting an invitation | signed-in user | 30 / min |
 
 The limits come from the `RateLimiting` configuration section (`AuthPerMinute`, `SessionPerMinute`, `SearchPerMinute`,
 `BookingWritePerMinute`, `BookingReadPerMinute`, `PartnerWritePerMinute`); a value below 1 stops the application at startup.
-IPv6 clients are counted per /64 network. Behind a reverse proxy the client address is the proxy's until
-forwarded headers are configured with explicit known proxies. Any unhandled error returns `500` with a `ProblemDetails` body that holds only a
+IPv6 clients are counted per /64 network. Behind a proxy or the web server, the client address is read from
+`X-Forwarded-For`, but only when the request comes from a proxy listed in `ForwardedHeaders:KnownProxies` or
+`ForwardedHeaders:KnownNetworks` (CIDR). Any unhandled error returns `500` with a `ProblemDetails` body that holds only a
 `traceId`; the exception text is logged, never returned.
 
 ## Pagination
@@ -177,12 +178,16 @@ not manage something gets `404`, as for an unknown id.
 | `POST`, `PUT /api/roomtypes`; `GET`, `POST`, `PUT /api/rooms` | member (the room list shows only their rooms) | as before | `404` not theirs |
 | `GET /api/hotels/{id}/bookings?status=` | member | `200`, latest arrivals first, paginated | `401`, `404` |
 | `GET /api/hotels/{id}/members` | owner | `200` | `401`, `403` manager, `404` |
-| `POST /api/hotels/{id}/members` | owner | `201` + member | `400`, `403`, `404` hotel or email, `409` already a member |
 | `DELETE /api/hotels/{id}/members/{userId}` | owner | `204` | `403`, `404`, `409` last owner |
+| `GET /api/hotels/{id}/invitations` | owner | `200`, open invitations without tokens | `401`, `403`, `404` |
+| `POST /api/hotels/{id}/invitations` | owner | `201` + invitation with its token, shown only here | `400`, `403`, `404`, `409` already a member, or 20 invitations open |
+| `DELETE /api/hotels/{id}/invitations/{invitationId}` | owner | `204` | `403`, `404` |
+| `POST /api/invitations/preview` | the invited account | `200` hotel name, city, role | `400`, `401`, `404` wrong token or account, or expired |
+| `POST /api/invitations/accept` | the invited account | `200` `{ "hotelId" }` | `400`, `401`, `404` wrong token or account, expired or used |
 | `GET /api/roomtypes/{id}/prices?from=&to=` | member | `200`, overridden nights only | `400`, `404` |
 | `PUT /api/roomtypes/{id}/prices` | member | `204` | `400`, `404` |
 | `DELETE /api/roomtypes/{id}/prices?from=&to=` | member | `204` | `400`, `404` |
 
-Member body: `{ "email": "...", "role": "Manager" }`. Price body: `{ "from": "2030-05-01", "to": "2030-05-04",
+Invitation body: `{ "email": "...", "role": "Manager" }`; preview and accept take `{ "token": "..." }`. Price body: `{ "from": "2030-05-01", "to": "2030-05-04",
 "price": 150.00 }`; `to` is not included. A hotel booking is a booking plus `guestName` and `guestEmail`, both
 `null` once the booking is no longer active.

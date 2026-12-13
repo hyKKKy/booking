@@ -10,6 +10,9 @@ namespace booking.Entities
         public required string Address { get; set; }
         public required string City { get; set; }
         public string? Description { get; set; }
+        // Who added it. The limit of hotels waiting for review counts these, not memberships, so that
+        // being put into a team cannot use up anyone's own limit.
+        public Guid? CreatedByUserId { get; set; }
         // Only an active hotel is shown to the public and can be booked.
         public HotelStatus Status { get; set; } = HotelStatus.Active;
         public ICollection<RoomType> RoomTypes { get; set; } = new List<RoomType>();

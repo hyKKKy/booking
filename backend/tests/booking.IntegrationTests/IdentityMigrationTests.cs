@@ -48,5 +48,42 @@ namespace booking.IntegrationTests
             Assert.Equal(HttpStatusCode.OK, login.StatusCode);
             Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
         }
+        [Fact]
+        public async Task HotelAddedBeforeCreatorsWereStored_CountsAgainstItsOwner()
+        {
+            var database = $"legacy_{Guid.NewGuid():N}";
+            await using (var admin = new NpgsqlConnection(Fixture.ConnectionString))
+            {
+                await admin.OpenAsync(Ct);
+                await using var create = new NpgsqlCommand($"CREATE DATABASE {database}", admin);
+                await create.ExecuteNonQueryAsync(Ct);
+            }
+            var connectionString = new NpgsqlConnectionStringBuilder(Fixture.ConnectionString) { Database = database }.ConnectionString;
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options;
+            var (owner, manager, hotel) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+            await using var context = new AppDbContext(options);
+            await context.GetService<IMigrator>().MigrateAsync("AddRefundAttempt", Ct);
+            foreach (var (id, email) in new[] { (owner, "owner@example.test"), (manager, "manager@example.test") })
+            {
+                await context.Database.ExecuteSqlAsync(
+                    $"""
+                    INSERT INTO "Users" ("Id", "Name", "Email", "Role", "EmailConfirmed", "PhoneNumberConfirmed",
+                        "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+                    VALUES ({id}, 'Old Partner', {email}, 'RegularUser', false, false, false, true, 0)
+                    """, Ct);
+            }
+            await context.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO "Hotels" ("Id", "Name", "Address", "City", "Status")
+                VALUES ({hotel}, 'Old Hotel', 'Main street 1', 'Lviv', 'PendingReview');
+                INSERT INTO "HotelMembers" ("HotelId", "UserId", "Role")
+                VALUES ({hotel}, {manager}, 'Manager'), ({hotel}, {owner}, 'Owner')
+                """, Ct);
+
+            await context.Database.MigrateAsync(Ct);
+
+            Assert.Equal(owner, (await context.Hotels.SingleAsync(Ct)).CreatedByUserId);
+        }
     }
 }

@@ -16,6 +16,14 @@ Registration refuses well-known passwords (ignoring case), using a list embedded
 password is sent to another service. Refresh tokens are stored as hashes only. The client is
 expected to keep them out of reach of page scripts (an HttpOnly cookie set by the web app's server side).
 
+## Client addresses (implemented)
+
+`X-Forwarded-For` can be written by anyone. The API reads it only from the proxies named in
+`ForwardedHeaders:KnownProxies` / `KnownNetworks` (none by default; the local machine in Development), and the
+web server forwards only the entry added by its own reverse proxy (`TRUSTED_PROXY_HOPS`). That setting is only
+safe when the web server cannot be reached around the proxy. See
+`adr/0006-team-invitations-and-trusted-proxies.md`.
+
 ## Web application (implemented)
 
 Tokens live only in `HttpOnly` cookies and are used by the Next.js server; the browser never calls the API.
@@ -42,14 +50,17 @@ Known limitations (planned work):
   `Payments:WebhookSecret` a random one is made at startup, so outside requests are refused. The secret belongs
   in User Secrets or the environment.
 - The webhook is not rate limited; its body is limited to 64 KB.
-- An owner can add any registered user by email without that user accepting, and learns whether an email is
-  registered and the user's name. An invitation the user accepts would close this.
+- Registration still answers `409` for a taken email, so it can be used to test whether an email is registered
+  (within the sign-in limit). Closing this needs email confirmation.
+- An invitation link is a secret. Its token follows `#`, so it is not sent to servers or logged, but whoever
+  gets the link before the invited person has an account can register that email and accept: emails are not
+  verified. It works once, for 7 days, and the owner can cancel it.
 - No audit trail of who confirmed, cancelled or changed what.
 - No email confirmation, password reset or password change yet. Logging out does not cancel an access
   token that was already issued (at most 15 minutes).
-- **Shared addresses share a counter.** Behind a reverse proxy, a Unix socket, or carrier NAT many users
-  have the same address; one abuser can then block login for all of them. Forwarded headers with
-  explicit known proxies must be configured before deploying behind a proxy.
+- **Shared addresses share a counter.** Behind carrier NAT many users have the same address. Behind a proxy or
+  the web server they do too, until `ForwardedHeaders` (API) and `TRUSTED_PROXY_HOPS` (web) are configured;
+  a deployment must set both.
 - **Per instance.** Counters live in memory; scaling out needs a shared store (Redis) or limits at the proxy.
 - A fixed window allows a short double burst at a window boundary.
 - Anonymous catalog reads (`/api/hotels`, `/api/roomtypes`) are paginated but not rate limited.

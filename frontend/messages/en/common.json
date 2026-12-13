@@ -1,7 +1,16 @@
 {
   "appName": "BooKing",
   "tagline": "Hotels and apartments, booked like royalty",
-  "nav": { "main": "Main menu", "stays": "Stays", "myBookings": "My bookings", "signIn": "Sign in", "signOut": "Sign out", "language": "Language" },
+  "nav": {
+    "main": "Main menu",
+    "stays": "Stays",
+    "myBookings": "My bookings",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "language": "Language",
+    "partners": "For partners",
+    "admin": "Admin"
+  },
   "home": "BooKing — home",
   "footer": "© {year} BooKing · portfolio project",
   "loading": "Loading…",
@@ -12,5 +21,9 @@
   "nights": "{count, plural, one {# night} other {# nights}}",
   "guests": "{count, plural, one {# guest} other {# guests}}",
   "forStay": "for {count, plural, one {# night} other {# nights}}",
-  "pagination": { "label": "Pages", "previous": "Back", "next": "Next" }
+  "pagination": {
+    "label": "Pages",
+    "previous": "Back",
+    "next": "Next"
+  }
 }

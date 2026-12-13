@@ -20,6 +20,7 @@ namespace booking.Data
         public DbSet<PriceOverride> PriceOverrides => Set<PriceOverride>();
         public DbSet<InventoryDay> InventoryDays => Set<InventoryDay>();
         public DbSet<HotelMember> HotelMembers => Set<HotelMember>();
+        public DbSet<HotelInvitation> HotelInvitations => Set<HotelInvitation>();
         public DbSet<Payment> Payments => Set<Payment>();
         public DbSet<WebhookEvent> WebhookEvents => Set<WebhookEvent>();
 
@@ -35,6 +36,7 @@ namespace booking.Data
                 hotel.Property(h => h.City).HasMaxLength(HotelLimits.CityMax);
                 hotel.Property(h => h.Description).HasMaxLength(HotelLimits.DescriptionMax);
                 hotel.Property(h => h.Status).HasConversion<string>().HasMaxLength(20);
+                hotel.HasOne<User>().WithMany().HasForeignKey(h => h.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
             });
             modelBuilder.Entity<Payment>(payment =>
             {
@@ -63,6 +65,17 @@ namespace booking.Data
                 member.Property(m => m.Role).HasConversion<string>().HasMaxLength(20);
                 member.HasOne(m => m.Hotel).WithMany().HasForeignKey(m => m.HotelId).OnDelete(DeleteBehavior.Cascade);
                 member.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<HotelInvitation>(invitation =>
+            {
+                invitation.Property(i => i.Email).HasMaxLength(UserLimits.EmailMax);
+                invitation.Property(i => i.Role).HasConversion<string>().HasMaxLength(20);
+                invitation.Property(i => i.TokenHash).HasMaxLength(64);
+                invitation.HasIndex(i => i.TokenHash).IsUnique();
+                // One open invitation per person and hotel.
+                invitation.HasIndex(i => new { i.HotelId, i.Email }).IsUnique();
+                invitation.HasOne(i => i.Hotel).WithMany().HasForeignKey(i => i.HotelId).OnDelete(DeleteBehavior.Cascade);
+                invitation.HasOne<User>().WithMany().HasForeignKey(i => i.InvitedByUserId).OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<RoomType>(roomType =>
             {
