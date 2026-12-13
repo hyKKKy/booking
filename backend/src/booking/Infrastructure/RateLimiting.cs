@@ -37,6 +37,10 @@ namespace booking.Infrastructure
         // Requests that send an email to the caller.
         [Range(1, 1_000_000)]
         public int EmailPerMinute { get; set; } = 3;
+
+        // Photo files. One page shows many of them.
+        [Range(1, 1_000_000)]
+        public int MediaPerMinute { get; set; } = 600;
     }
 
     public static class RateLimitPolicies
@@ -48,6 +52,7 @@ namespace booking.Infrastructure
         public const string BookingRead = "booking-read";
         public const string PartnerWrite = "partner-write";
         public const string Email = "email";
+        public const string Media = "media";
     }
 
     public static class RateLimitingExtensions
@@ -88,6 +93,9 @@ namespace booking.Infrastructure
 
                 options.AddPolicy(RateLimitPolicies.Email, context =>
                     FixedWindow($"email:{UserOrClient(context)}", Limits(context).EmailPerMinute));
+
+                options.AddPolicy(RateLimitPolicies.Media, context =>
+                    FixedWindow($"media:{ClientKey(context)}", Limits(context).MediaPerMinute));
 
                 options.OnRejected = async (context, cancellationToken) =>
                 {

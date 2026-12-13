@@ -42,7 +42,7 @@ namespace booking.Services.Search
             // Invariant on this side, so the match does not depend on the server's culture.
             var cityLower = city.ToLowerInvariant();
 
-            // Three queries for any number of results: the candidates, their free rooms, their prices.
+            // Four queries for any number of results: candidates, free rooms, prices and cover photos.
             var candidates = await _context.RoomTypes
                 .Where(rt => rt.Hotel.Status == HotelStatus.Active
                     && rt.Hotel.City.ToLower() == cityLower && rt.Capacity >= query.Guests && rt.Rooms.Any())
@@ -75,6 +75,16 @@ namespace booking.Services.Search
                 .GroupBy(po => po.RoomTypeId)
                 .ToDictionary(g => g.Key, g => g.ToDictionary(po => po.Date, po => po.Price));
 
+            var hotelIds = candidates.Select(c => c.HotelId).Distinct().ToList();
+            var covers = (await _context.HotelPhotos
+                    .Where(p => hotelIds.Contains(p.HotelId) && p.Status == PhotoStatus.Approved)
+                    .OrderBy(p => p.Position)
+                    .ThenBy(p => p.Id)
+                    .Select(p => new { p.HotelId, p.Id })
+                    .ToListAsync(cancellationToken))
+                .GroupBy(p => p.HotelId)
+                .ToDictionary(g => g.Key, g => g.First().Id);
+
             var results = new List<RoomTypeSearchResultDto>();
             foreach (var candidate in candidates)
             {
@@ -99,6 +109,7 @@ namespace booking.Services.Search
                     HotelName = candidate.HotelName,
                     City = candidate.City,
                     Address = candidate.Address,
+                    CoverPhotoId = covers.TryGetValue(candidate.HotelId, out var coverId) ? coverId : null,
                     AvailableRooms = available,
                     TotalPrice = nights.Sum(n => n.Price),
                     Nights = nights.Select(n => new NightPriceDto { Date = n.Date, Price = n.Price }).ToList()

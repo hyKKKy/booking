@@ -15,6 +15,22 @@ namespace booking.Common
         public const int PendingPerOwnerMax = 5;
     }
 
+    public static class PhotoLimits
+    {
+        public const int PerHotelMax = 20;
+        public const int FileMaxBytes = 8 * 1024 * 1024;
+        // The file plus the multipart envelope around it.
+        public const int RequestMaxBytes = FileMaxBytes + 64 * 1024;
+
+        public const int LongSideMin = 600;
+        public const int ShortSideMin = 400;
+        // A small file can describe an enormous picture, so the size is checked before decoding.
+        public const long PixelsMax = 50_000_000;
+
+        public const int LargeSide = 1600;
+        public const int ThumbnailSide = 480;
+    }
+
     public static class InvitationLimits
     {
         public const int LifetimeDays = 7;

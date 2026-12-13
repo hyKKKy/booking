@@ -4,6 +4,7 @@ using booking.Data;
 using booking.Entities;
 using booking.Services.Auth;
 using booking.Services.Email;
+using booking.Services.Storage;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,9 @@ namespace booking.IntegrationTests.Infrastructure
         // What the application handed to the mail server.
         public RecordingEmailTransport Emails { get; } = new();
 
+        // The files the application stored.
+        public InMemoryFileStorage Files { get; } = new();
+
         // The application's clock. Every test starts at StartTime and moves it with Time.Advance.
         public FakeTimeProvider Time => _clock.Current;
 
@@ -41,7 +45,7 @@ namespace booking.IntegrationTests.Infrastructure
         public async ValueTask InitializeAsync()
         {
             await _database.StartAsync();
-            _factory = new ApiFactory(_database.GetConnectionString(), _clock, Emails);
+            _factory = new ApiFactory(_database.GetConnectionString(), _clock, Emails, Files);
 
             // The real migrations are applied, not EnsureCreated, so the schema is the one that ships.
             using (var scope = Services.CreateScope())
@@ -70,6 +74,7 @@ namespace booking.IntegrationTests.Infrastructure
         {
             _clock.Current = new FakeTimeProvider(StartTime);
             Emails.Reset();
+            Files.Reset();
 
             await using var connection = new NpgsqlConnection(_database.GetConnectionString());
             await connection.OpenAsync();
@@ -156,7 +161,8 @@ namespace booking.IntegrationTests.Infrastructure
             return client;
         }
 
-        private sealed class ApiFactory(string connectionString, TimeProvider time, RecordingEmailTransport emails) : WebApplicationFactory<Program>
+        private sealed class ApiFactory(string connectionString, TimeProvider time, RecordingEmailTransport emails, InMemoryFileStorage files)
+            : WebApplicationFactory<Program>
         {
             // A random key per run: nothing here is a real secret.
             private readonly string _jwtKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -175,7 +181,7 @@ namespace booking.IntegrationTests.Infrastructure
                 builder.UseSetting("Email:WebBaseUrl", "https://web.example.test");
                 builder.UseSetting("Email:SendInBackground", "false");
 
-                // Never reached: tests keep files in memory. S3FileStorageTests cover the real client.
+                // Required settings, never used: tests keep files in memory. S3FileStorageTests cover the real client.
                 builder.UseSetting("Storage:ServiceUrl", "http://storage.example.test");
                 builder.UseSetting("Storage:AccessKey", "test");
                 builder.UseSetting("Storage:SecretKey", "test");
@@ -189,6 +195,7 @@ namespace booking.IntegrationTests.Infrastructure
                 builder.UseSetting("RateLimiting:BookingReadPerMinute", "100000");
                 builder.UseSetting("RateLimiting:PartnerWritePerMinute", "100000");
                 builder.UseSetting("RateLimiting:EmailPerMinute", "100000");
+                builder.UseSetting("RateLimiting:MediaPerMinute", "100000");
 
                 builder.ConfigureServices(services =>
                 {
@@ -196,6 +203,8 @@ namespace booking.IntegrationTests.Infrastructure
                     services.AddSingleton(time);
                     services.RemoveAll<IEmailTransport>();
                     services.AddSingleton<IEmailTransport>(emails);
+                    services.RemoveAll<IFileStorage>();
+                    services.AddSingleton<IFileStorage>(files);
                 });
             }
         }

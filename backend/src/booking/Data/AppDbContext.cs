@@ -21,6 +21,7 @@ namespace booking.Data
         public DbSet<PriceOverride> PriceOverrides => Set<PriceOverride>();
         public DbSet<InventoryDay> InventoryDays => Set<InventoryDay>();
         public DbSet<HotelMember> HotelMembers => Set<HotelMember>();
+        public DbSet<HotelPhoto> HotelPhotos => Set<HotelPhoto>();
         public DbSet<HotelInvitation> HotelInvitations => Set<HotelInvitation>();
         public DbSet<Payment> Payments => Set<Payment>();
         public DbSet<WebhookEvent> WebhookEvents => Set<WebhookEvent>();
@@ -40,6 +41,15 @@ namespace booking.Data
                 hotel.Property(h => h.Description).HasMaxLength(HotelLimits.DescriptionMax);
                 hotel.Property(h => h.Status).HasConversion<string>().HasMaxLength(20);
                 hotel.HasOne<User>().WithMany().HasForeignKey(h => h.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+            });
+            modelBuilder.Entity<HotelPhoto>(photo =>
+            {
+                photo.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
+                photo.Property(p => p.RowVersion).IsRowVersion();
+                photo.HasOne(p => p.Hotel).WithMany().HasForeignKey(p => p.HotelId).OnDelete(DeleteBehavior.Cascade);
+                photo.HasIndex(p => new { p.HotelId, p.Position });
+                // For the moderation queue.
+                photo.HasIndex(p => new { p.Status, p.CreatedAt });
             });
             modelBuilder.Entity<Payment>(payment =>
             {
