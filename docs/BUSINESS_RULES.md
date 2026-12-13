@@ -13,6 +13,8 @@
 - Only owners (and admins) invite and remove members. A hotel cannot lose its last owner.
 - People join a team by accepting an invitation: it takes the link and an account with the invited email, lasts
   7 days and works once. A new invitation to the same email replaces the old; at most 20 are open per hotel.
+- Adding a property, inviting and accepting an invitation need a confirmed email (admins are exempt from the
+  first two). An invitation is emailed to the invited address, and the owner also gets the link.
 - Removing a member cancels the invitations they sent or received for that hotel.
 - A hotel sees the guest's name and email only while the booking is active.
 

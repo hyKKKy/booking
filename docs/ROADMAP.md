@@ -22,6 +22,7 @@
 - Web application for travelers: search, property page, booking, test payment, cancellation, Ukrainian and English
 - Partner extranet (properties, room types, rooms, prices by date, bookings, team) and admin moderation
 - Team invitations the person accepts; client addresses from trusted proxies for rate limits
+- Email confirmation; an email queue sent over SMTP; invitations by email
 
 ## Next
 

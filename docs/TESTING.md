@@ -53,6 +53,8 @@ Notes:
 
 Invitations are covered by their authorization matrix, expiry, revocation, reuse and parallel acceptance;
 forwarded headers by requests from a trusted and from an unknown peer.
+Email tests replace the SMTP transport with one that records, run the sender themselves, and cover expiry,
+retries, giving up, parallel senders and the daily limit under parallel requests.
 
 ## Web application (`frontend/`)
 

@@ -43,7 +43,7 @@ A new hotel waits for an admin's approval before search shows it.
 | `npm run api:generate` | regenerates `src/lib/api/schema.d.ts` from the running API; run it after an API change |
 | `npm run test:e2e` | the traveler and partner flows in a browser (Playwright) |
 
-The end-to-end tests need the database, the API (Development), the web app with
+The end-to-end tests need the database, Mailpit (`docker compose up -d db mailpit`), the API (Development), the web app with
 `PAYMENTS_TEST_MODE=true`, and an admin account:
 
 ```bash
@@ -51,7 +51,8 @@ npx playwright install chromium
 E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npm run test:e2e
 ```
 
-`E2E_BASE_URL` and `E2E_API_URL` change the addresses. The tests create their own hotels and users, so run
+`E2E_BASE_URL`, `E2E_API_URL` and `E2E_MAIL_URL` change the addresses. When the web app is not on port 3000,
+start the API with `Email__WebBaseUrl` set to it, so that emailed links lead there. The tests create their own hotels and users, so run
 them against a disposable database. They sign up and sign in several times, so repeated runs can reach the
 API's limit of 10 sign-in requests a minute (`RateLimiting__AuthPerMinute` raises it).
 
