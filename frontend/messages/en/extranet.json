@@ -10,7 +10,8 @@
     "calendar": "Prices",
     "rooms": "Rooms",
     "settings": "Property",
-    "team": "Team"
+    "team": "Team",
+    "photos": "Photos"
   },
   "hotelStatus": {
     "Active": "Published",
@@ -122,5 +123,28 @@
     "signInNote": "Sign in or create an account with the email the invitation was sent to.",
     "signIn": "Sign in",
     "register": "Create account"
+  },
+  "photos": {
+    "note": "Guests see a photo after an administrator approves it. The property stays published meanwhile. The first approved photo is the cover.",
+    "file": "New photo",
+    "hint": "JPEG, PNG or WebP, up to 8 MB, at least 600 × 400 pixels. At most 20 photos.",
+    "upload": "Upload",
+    "uploading": "Uploading…",
+    "uploaded": "Uploaded",
+    "empty": "No photos yet",
+    "number": "Photo {number}",
+    "cover": "Cover",
+    "first": "Make first",
+    "earlier": "Move earlier",
+    "later": "Move later",
+    "approve": "Approve",
+    "reject": "Reject",
+    "delete": "Delete",
+    "deleteConfirm": "Yes, delete",
+    "status": {
+      "Pending": "In review",
+      "Approved": "Published",
+      "Rejected": "Rejected"
+    }
   }
 }

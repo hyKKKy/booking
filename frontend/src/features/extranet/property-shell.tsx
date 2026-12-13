@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 import { StatusChip } from './status-chip';
 
-const TABS = ['bookings', 'calendar', 'rooms', 'settings', 'team'] as const;
+const TABS = ['bookings', 'calendar', 'rooms', 'photos', 'settings', 'team'] as const;
 
 export type Tab = (typeof TABS)[number];
 

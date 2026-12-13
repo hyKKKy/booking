@@ -18,5 +18,7 @@
   "reserve": "Reserve",
   "holdNote": "The room is held for you for 15 minutes while you pay.",
   "cancellation": "Free cancellation before the check-in date",
-  "changeDates": "Check availability"
+  "changeDates": "Check availability",
+  "photos": "Photos",
+  "photo": "{name}, photo {number}"
 }

@@ -8,6 +8,7 @@ import { Pagination } from '@/components/ui/pagination';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { requireAdmin } from '@/features/admin/access';
 import { approveHotel, suspendHotel } from '@/features/admin/actions';
+import { ModerationNav } from '@/features/admin/moderation-nav';
 import { PartnerForm } from '@/features/extranet/partner-form';
 import { first, type SearchParams } from '@/features/search/params';
 import { Link, redirect } from '@/i18n/navigation';
@@ -43,6 +44,7 @@ export default async function ModerationPage({ params, searchParams }: Props) {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
       <SectionHeading>{t('title')}</SectionHeading>
+      <ModerationNav current="properties" />
       <nav aria-label={t('statuses')} className="label-caps flex flex-wrap gap-x-6 gap-y-2 border-b border-line">
         {STATUSES.map((item) => (
           <Link

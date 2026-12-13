@@ -6,5 +6,13 @@
   "approve": "Approve",
   "suspend": "Suspend",
   "suspendNote": "Guests will no longer find or book the property. Existing bookings stay.",
-  "suspendConfirm": "Yes, suspend"
+  "suspendConfirm": "Yes, suspend",
+  "sections": "What to moderate",
+  "nav": {
+    "properties": "Properties",
+    "photos": "Photos"
+  },
+  "photosTitle": "Photo moderation",
+  "photoOf": "Photo of {name}",
+  "reject": "Reject"
 }

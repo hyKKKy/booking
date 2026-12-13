@@ -25,5 +25,9 @@
   "invitationInvalid": "The invitation is not valid for this account, or it has expired",
   "emailNotConfirmed": "Confirm your email address first, using the link we sent you",
   "confirmationInvalid": "This link is not valid for this account, or it has expired. Ask for a new one.",
-  "emailLimit": "Too many emails were sent to this address. Try again tomorrow."
+  "emailLimit": "Too many emails were sent to this address. Try again tomorrow.",
+  "invalidPhoto": "Choose a JPEG, PNG or WebP photo of at least 600 × 400 pixels",
+  "photoTooLarge": "The photo is larger than 8 MB",
+  "tooManyPhotos": "A property can have at most 20 photos",
+  "photosChanged": "The photos have changed in the meantime. Try again."
 }

@@ -1,9 +1,11 @@
+import Image from 'next/image';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import type { RoomOffer } from '@/lib/api/queries';
 import { moneyFormat } from '@/lib/money';
+import { photoUrl } from '@/lib/photos';
 
 import { stayQuery, type Stay } from './params';
 
@@ -14,6 +16,17 @@ export function ResultCard({ offer, stay, position }: { offer: RoomOffer; stay: 
 
   return (
     <article className="flex flex-wrap justify-between gap-4 border border-line p-5 transition-colors hover:border-gold md:p-6">
+      {offer.coverPhotoId && (
+        // Decorative here: the name of the hotel stands next to it.
+        <Image
+          src={photoUrl(offer.hotelId, offer.coverPhotoId, 'thumbnail')}
+          alt=""
+          width={480}
+          height={360}
+          unoptimized
+          className="aspect-4/3 w-full object-cover sm:w-48 sm:self-start"
+        />
+      )}
       <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1.5">
         <p className="label-caps text-muted">
           {String(position).padStart(2, '0')} · {offer.address}
