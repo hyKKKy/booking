@@ -23,6 +23,7 @@
 - Partner extranet (properties, room types, rooms, prices by date, bookings, team) and admin moderation
 - Team invitations the person accepts; client addresses from trusted proxies for rate limits
 - Email confirmation; an email queue sent over SMTP; invitations by email
+- Hotel photos: S3-compatible storage, re-encoded uploads, per-photo moderation
 
 ## Next
 

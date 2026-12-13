@@ -28,6 +28,7 @@ export type RoomOffer = {
   availableRooms: number;
   totalPrice: number;
   nights: Night[];
+  coverPhotoId: string | null;
 };
 export type Hotel = { id: string; name: string; city: string; address: string; description: string | null };
 export type RoomType = {
@@ -63,6 +64,7 @@ function toOffer(dto: Schemas['RoomTypeSearchResultDto']): RoomOffer {
     availableRooms: Number(dto.availableRooms),
     totalPrice: Number(dto.totalPrice),
     nights: dto.nights.map((night) => ({ date: night.date!, price: Number(night.price) })),
+    coverPhotoId: dto.coverPhotoId ?? null,
   };
 }
 
@@ -121,6 +123,27 @@ export async function getHotelRoomTypes(hotelId: string): Promise<RoomType[]> {
   const api = await apiClient();
   const result = await api.GET('/api/RoomTypes', { params: { query: { hotelId, PageSize: 100 } } });
   return (unwrap(result) ?? []).map(toRoomType);
+}
+
+export type PhotoStatus = 'Pending' | 'Approved' | 'Rejected';
+export type Photo = { id: string; hotelId: string; status: PhotoStatus; width: number; height: number };
+
+export function toPhoto(dto: Schemas['HotelPhotoDto']): Photo {
+  return {
+    id: dto.id!,
+    hotelId: dto.hotelId!,
+    // The document describes the enum as a number, but the API writes its name.
+    status: dto.status as unknown as PhotoStatus,
+    width: Number(dto.width),
+    height: Number(dto.height),
+  };
+}
+
+/** In the hotel's order. Its team and admins also get the photos that are not approved. */
+export async function getHotelPhotos(hotelId: string): Promise<Photo[]> {
+  const api = await apiClient();
+  const result = await api.GET('/api/hotels/{hotelId}/photos', { params: { path: { hotelId } } });
+  return (unwrap(result) ?? []).map(toPhoto);
 }
 
 export async function getBooking(id: string): Promise<Booking | null> {

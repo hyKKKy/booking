@@ -10,6 +10,7 @@ A hotel booking system with dynamic pricing. Portfolio project built with C# / A
 - Availability is calculated per night; the price is the sum of nightly prices (a date-specific price override or the base price)
 - Overbooking protection with optimistic concurrency
 - Owners and managers run their own hotels in a web extranet; an admin reviews new ones
+- Hotel photos, reviewed one by one before guests see them
 - Guests book, pay and cancel; a signed payment webhook confirms the booking and cancellations are refunded
   (the payment provider is a fake, no money moves)
 
@@ -34,7 +35,7 @@ docker-compose.yml       local infrastructure
 
 ```bash
 cp .env.example .env            # then set POSTGRES_PASSWORD
-docker compose up -d db mailpit
+docker compose up -d db mailpit storage
 
 cd backend/src/booking
 dotnet user-secrets set "Jwt:Key" "<long-random-key>"
@@ -48,6 +49,10 @@ Use the port from `POSTGRES_PORT` if you changed it. The connection string can a
 The API refuses to start without it.
 
 Swagger UI is available at the URL from `Properties/launchSettings.json`.
+
+Hotel photos are kept in S3-compatible storage: the `storage` container in development. Outside development set
+`Storage__ServiceUrl`, `Storage__AccessKey`, `Storage__SecretKey`, `Storage__Bucket` and, if the provider needs it,
+`Storage__Region`; create the bucket yourself and keep it private.
 
 In development, emails go to [Mailpit](https://mailpit.axllent.org/): read them at http://localhost:8025.
 Nothing is sent anywhere else. Outside development, set `Email__Host`, `Email__Port`, `Email__UserName`,
@@ -68,8 +73,8 @@ The integration tests start PostgreSQL in Docker, so Docker must be running.
 
 ## Local infrastructure
 
-`docker compose up -d db mailpit` (see above) starts PostgreSQL and the development mail catcher. Database
-data is kept in the `db-data` volume; caught emails are not kept.
+`docker compose up -d db mailpit storage` (see above) starts PostgreSQL, the development mail catcher and the
+photo storage. Data is kept in the `db-data` and `storage-data` volumes; caught emails are not kept.
 
 ## Documentation
 

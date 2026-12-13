@@ -26,6 +26,10 @@ Deleting a hotel removes its room types, rooms and price overrides, unless a boo
 bookings block the deletion of a user, room type or room (`Restrict`), so the delete fails with
 SQLSTATE `23503`.
 
+`HotelPhotos` holds the status, order and size of each photo (indexes `(HotelId, Position)` and
+`(Status, CreatedAt)`, `xmin` against parallel decisions, deleted with its hotel). The files are in object storage
+under `hotels/{hotelId}/{photoId}/`. Uploads and reordering lock the hotel row, so the limit of 20 holds.
+
 ## Text column sizes
 
 Hotel `Name` 100, `Address` 200, `City` 100, `Description` 500; room type `Name` 50, `Description` 200;

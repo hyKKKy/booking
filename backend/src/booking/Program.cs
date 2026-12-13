@@ -11,11 +11,13 @@ using booking.Services.Auth;
 using booking.Services.Email;
 using booking.Services.Inventory;
 using booking.Services.Payments;
+using booking.Services.Photos;
 using booking.Services.Rooms;
 using booking.Services.Bookings;
 using booking.Services.Pricing;
 using booking.Services.Properties;
 using booking.Services.Search;
+using booking.Services.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +32,9 @@ builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 builder.Services.AddScoped<ILoginService, LoginService>();
 builder.Services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
 builder.Services.AddEmail();
+builder.Services.AddFileStorage();
+builder.Services.AddSingleton<ImageProcessor>();
+builder.Services.AddScoped<IPhotoService, PhotoService>();
 
 // Registered before AddIdentityCore, which would otherwise add Identity's own hasher.
 builder.Services.AddScoped<IPasswordHasher<User>, BcryptPasswordHasher>();

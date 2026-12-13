@@ -26,7 +26,12 @@ export type ErrorKey =
   | 'alreadyDecided'
   | 'emailNotConfirmed'
   | 'confirmationInvalid'
-  | 'emailLimit';
+  | 'emailLimit'
+  | 'invalidPhoto'
+  | 'photoTooLarge'
+  | 'tooManyPhotos'
+  | 'photosChanged'
+  | 'sessionRenewed';
 
 export class ApiError extends Error {
   constructor(public readonly status: number) {

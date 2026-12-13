@@ -32,6 +32,6 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except Next.js internals and files with an extension.
-  matcher: ['/((?!_next|.*\\..*).*)'],
+  // Everything except Next.js internals, photos and files with an extension.
+  matcher: ['/((?!_next|media/|.*\\..*).*)'],
 };

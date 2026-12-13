@@ -10,6 +10,8 @@ namespace booking.DTOs.Search
         public required string HotelName { get; set; }
         public required string City { get; set; }
         public required string Address { get; set; }
+        // The hotel's first approved photo, if it has one.
+        public Guid? CoverPhotoId { get; set; }
 
         // How many rooms of this type are free on every night of the stay.
         public int AvailableRooms { get; set; }

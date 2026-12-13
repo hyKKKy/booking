@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import type { Locale } from 'next-intl';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
@@ -11,10 +12,11 @@ import { first, parseStay, stayQuery, type SearchParams, type Stay } from '@/fea
 import { SearchForm } from '@/features/search/search-form';
 import { Link } from '@/i18n/navigation';
 import { ApiError, errorKey, type ErrorKey } from '@/lib/api/errors';
-import { getHotel, getHotelRoomTypes, searchRooms, type Hotel, type RoomOffer } from '@/lib/api/queries';
+import { getHotel, getHotelPhotos, getHotelRoomTypes, searchRooms, type Hotel, type RoomOffer } from '@/lib/api/queries';
 import { nightsBetween, toUtcDate } from '@/lib/dates';
 import { isGuid } from '@/lib/guid';
 import { moneyFormat } from '@/lib/money';
+import { photoUrl } from '@/lib/photos';
 import { cn } from '@/lib/utils';
 
 type Props = { params: Promise<{ locale: Locale; id: string }>; searchParams: Promise<SearchParams> };
@@ -43,7 +45,13 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   if (!hotel) notFound();
 
   const stay = parseStay(query);
-  const [roomTypes, availability] = await Promise.all([getHotelRoomTypes(id), stay ? loadOffers(hotel, stay) : null]);
+  const [roomTypes, availability, photos] = await Promise.all([
+    getHotelRoomTypes(id),
+    stay ? loadOffers(hotel, stay) : null,
+    getHotelPhotos(id),
+  ]);
+  // The hotel's team also gets the unapproved ones; this page shows what a guest sees.
+  const gallery = photos.filter((photo) => photo.status === 'Approved');
   const offers = availability && 'offers' in availability ? availability.offers : null;
   const selected = offers?.find((offer) => offer.roomTypeId === first(query.room)) ?? offers?.[0];
 
@@ -73,6 +81,29 @@ export default async function PropertyPage({ params, searchParams }: Props) {
           {hotel.address}, {hotel.city}
         </p>
       </header>
+
+      {gallery.length > 0 && (
+        <ul aria-label={t('photos')} className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          {gallery.map((photo, index) => (
+            <li
+              key={photo.id}
+              className={cn(index === 0 && 'col-span-2 md:row-span-2', gallery.length === 1 && 'md:col-span-4')}
+            >
+              <a href={photoUrl(hotel.id, photo.id, 'large')} target="_blank" rel="noopener" className="block h-full">
+                <Image
+                  src={photoUrl(hotel.id, photo.id, index === 0 ? 'large' : 'thumbnail')}
+                  alt={t('photo', { number: index + 1, name: hotel.name })}
+                  width={photo.width}
+                  height={photo.height}
+                  unoptimized
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  className={cn('h-full w-full object-cover', gallery.length === 1 ? 'aspect-4/3 md:aspect-21/9' : 'aspect-4/3')}
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="flex flex-col gap-10 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-10">

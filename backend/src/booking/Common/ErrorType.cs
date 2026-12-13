@@ -5,6 +5,8 @@
         NotFound,
         Conflict,
         Validation,
-        Forbidden
+        Forbidden,
+        // The server cannot do it right now; the same request may work later.
+        Unavailable
     }
 }

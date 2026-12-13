@@ -4,7 +4,7 @@ import { cache } from 'react';
 
 import { apiClient } from './client';
 import { ApiError } from './errors';
-import { toBooking, toRoomType, unwrap, type Booking, type RoomType } from './queries';
+import { toBooking, toPhoto, toRoomType, unwrap, type Booking, type Photo, type RoomType } from './queries';
 import type { components } from './schema';
 
 type Schemas = components['schemas'];
@@ -69,6 +69,20 @@ export async function getHotelsByStatus(status: HotelStatus, page: number, pageS
     params: { query: { status: status as unknown as Schemas['HotelStatus'], Page: page, PageSize: pageSize } },
   });
   const items = (unwrap(result) ?? []).map(toHotel);
+  return { items, totalCount: totalCount(result.response, items.length) };
+}
+
+export type QueuedPhoto = Photo & { hotelName: string; city: string };
+
+/** For an admin: the photos waiting for review, oldest first. */
+export async function getPendingPhotos(page: number, pageSize: number) {
+  const api = await apiClient();
+  const result = await api.GET('/api/photos', { params: { query: { Page: page, PageSize: pageSize } } });
+  const items: QueuedPhoto[] = (unwrap(result) ?? []).map((dto) => ({
+    ...toPhoto(dto),
+    hotelName: dto.hotelName,
+    city: dto.city,
+  }));
   return { items, totalCount: totalCount(result.response, items.length) };
 }
 
