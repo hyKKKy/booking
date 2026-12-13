@@ -175,6 +175,12 @@ namespace booking.IntegrationTests.Infrastructure
                 builder.UseSetting("Email:WebBaseUrl", "https://web.example.test");
                 builder.UseSetting("Email:SendInBackground", "false");
 
+                // Never reached: tests keep files in memory. S3FileStorageTests cover the real client.
+                builder.UseSetting("Storage:ServiceUrl", "http://storage.example.test");
+                builder.UseSetting("Storage:AccessKey", "test");
+                builder.UseSetting("Storage:SecretKey", "test");
+                builder.UseSetting("Storage:Bucket", "test");
+
                 // Rate limits are out of the way for ordinary tests; RateLimitingTests set low ones.
                 builder.UseSetting("RateLimiting:AuthPerMinute", "100000");
                 builder.UseSetting("RateLimiting:SessionPerMinute", "100000");

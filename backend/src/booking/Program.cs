@@ -16,6 +16,7 @@ using booking.Services.Bookings;
 using booking.Services.Pricing;
 using booking.Services.Properties;
 using booking.Services.Search;
+using booking.Services.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +31,7 @@ builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 builder.Services.AddScoped<ILoginService, LoginService>();
 builder.Services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
 builder.Services.AddEmail();
+builder.Services.AddFileStorage();
 
 // Registered before AddIdentityCore, which would otherwise add Identity's own hasher.
 builder.Services.AddScoped<IPasswordHasher<User>, BcryptPasswordHasher>();

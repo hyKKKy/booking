@@ -1,6 +1,6 @@
 # Local infrastructure for Booking Platform.
 # The backend connects to this PostgreSQL instance; see README.md for the connection string.
-# Start the database and the mail catcher: docker compose up -d db mailpit
+# Start the database, the mail catcher and the file storage: docker compose up -d db mailpit storage
 
 services:
   db:
@@ -29,8 +29,23 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
+  # S3-compatible storage for hotel photos. The keys are for this local container only and match
+  # appsettings.Development.json.
+  storage:
+    image: chrislusf/seaweedfs:4.57
+    restart: unless-stopped
+    command: server -s3 -dir=/data
+    environment:
+      AWS_ACCESS_KEY_ID: booking-dev
+      AWS_SECRET_ACCESS_KEY: booking-dev-only-secret
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - storage-data:/data
+
   # api:
   #   Will be added together with a Dockerfile in infrastructure/docker/.
 
 volumes:
   db-data:
+  storage-data:
