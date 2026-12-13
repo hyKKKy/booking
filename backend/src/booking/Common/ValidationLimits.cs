@@ -47,6 +47,9 @@ namespace booking.Common
 
         // Login accepts any length up to this: it only has to stop absurd request sizes.
         public const int LoginPasswordMaxChars = 128;
+
+        // Longer than the tokens issued, only to stop absurd request sizes.
+        public const int ConfirmationTokenMax = 128;
     }
 
     public static class RoomLimits

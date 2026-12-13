@@ -33,6 +33,10 @@ namespace booking.Infrastructure
 
         [Range(1, 1_000_000)]
         public int PartnerWritePerMinute { get; set; } = 30;
+
+        // Requests that send an email to the caller.
+        [Range(1, 1_000_000)]
+        public int EmailPerMinute { get; set; } = 3;
     }
 
     public static class RateLimitPolicies
@@ -43,6 +47,7 @@ namespace booking.Infrastructure
         public const string BookingWrite = "booking-write";
         public const string BookingRead = "booking-read";
         public const string PartnerWrite = "partner-write";
+        public const string Email = "email";
     }
 
     public static class RateLimitingExtensions
@@ -80,6 +85,9 @@ namespace booking.Infrastructure
                 // Changes to hotels, rooms, prices and members, per signed-in user.
                 options.AddPolicy(RateLimitPolicies.PartnerWrite, context =>
                     FixedWindow($"partner-write:{UserOrClient(context)}", Limits(context).PartnerWritePerMinute));
+
+                options.AddPolicy(RateLimitPolicies.Email, context =>
+                    FixedWindow($"email:{UserOrClient(context)}", Limits(context).EmailPerMinute));
 
                 options.OnRejected = async (context, cancellationToken) =>
                 {

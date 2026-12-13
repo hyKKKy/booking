@@ -43,6 +43,7 @@ namespace booking.Controllers
         [ProducesResponseType<AcceptedInvitationDto>(StatusCodes.Status200OK)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Accept(InvitationTokenDto dto, CancellationToken cancellationToken)
         {

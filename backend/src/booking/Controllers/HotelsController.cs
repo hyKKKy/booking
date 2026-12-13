@@ -39,6 +39,7 @@ namespace booking.Controllers
         [Authorize]
         [EnableRateLimiting(RateLimitPolicies.PartnerWrite)]
         [ProducesResponseType<HotelDto>(StatusCodes.Status201Created)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> CreateHotel(CreateHotelDto dto)
         {
             var actor = this.GetActor();
@@ -60,6 +61,12 @@ namespace booking.Controllers
             await using var transaction = await _context.Database.BeginTransactionAsync();
             if (!actor.IsAdmin)
             {
+                if (!await _context.IsEmailConfirmedAsync(actor.UserId, HttpContext.RequestAborted))
+                {
+                    var refusal = new Error(ErrorType.Forbidden, EmailNotConfirmed.Message, EmailNotConfirmed.Details);
+                    return this.ToProblem(refusal);
+                }
+
                 await _context.Database.ExecuteSqlAsync(
                     $"""SELECT 1 FROM "Users" WHERE "Id" = {actor.UserId} FOR NO KEY UPDATE""");
                 int pending = await _context.Hotels.CountAsync(h =>

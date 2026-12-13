@@ -31,6 +31,9 @@ namespace booking.DTOs.Invitations
     public class CreatedInvitationDto : InvitationDto
     {
         public required string Token { get; set; }
+
+        // False when the address is at its daily limit; the owner can still pass the link on.
+        public bool EmailSent { get; set; }
     }
 
     // In the body rather than the address, so that it does not end up in request logs.

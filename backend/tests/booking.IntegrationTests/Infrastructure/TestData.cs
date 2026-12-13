@@ -9,7 +9,7 @@ namespace booking.IntegrationTests.Infrastructure
     // Builds the data a test needs directly in the database, bypassing the API.
     public sealed class TestData(ApiFixture fixture)
     {
-        public async Task<User> AddUserAsync(Role role = Role.RegularUser)
+        public async Task<User> AddUserAsync(Role role = Role.RegularUser, bool confirmed = true)
         {
             var email = $"{Guid.NewGuid():N}@example.test";
             var user = new User
@@ -21,7 +21,8 @@ namespace booking.IntegrationTests.Infrastructure
                 NormalizedUserName = email.ToUpperInvariant(),
                 SecurityStamp = Guid.NewGuid().ToString(),
                 PasswordHash = "not-a-real-hash",
-                Role = role
+                Role = role,
+                EmailConfirmed = confirmed
             };
             await fixture.WithDbAsync(async context =>
             {

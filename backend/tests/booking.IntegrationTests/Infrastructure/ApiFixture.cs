@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using booking.Data;
 using booking.Entities;
 using booking.Services.Auth;
+using booking.Services.Email;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,9 @@ namespace booking.IntegrationTests.Infrastructure
 
         private readonly SwitchableTimeProvider _clock = new(new FakeTimeProvider(StartTime));
 
+        // What the application handed to the mail server.
+        public RecordingEmailTransport Emails { get; } = new();
+
         // The application's clock. Every test starts at StartTime and moves it with Time.Advance.
         public FakeTimeProvider Time => _clock.Current;
 
@@ -37,7 +41,7 @@ namespace booking.IntegrationTests.Infrastructure
         public async ValueTask InitializeAsync()
         {
             await _database.StartAsync();
-            _factory = new ApiFactory(_database.GetConnectionString(), _clock);
+            _factory = new ApiFactory(_database.GetConnectionString(), _clock, Emails);
 
             // The real migrations are applied, not EnsureCreated, so the schema is the one that ships.
             using (var scope = Services.CreateScope())
@@ -65,6 +69,7 @@ namespace booking.IntegrationTests.Infrastructure
         public async Task ResetAsync()
         {
             _clock.Current = new FakeTimeProvider(StartTime);
+            Emails.Reset();
 
             await using var connection = new NpgsqlConnection(_database.GetConnectionString());
             await connection.OpenAsync();
@@ -151,7 +156,7 @@ namespace booking.IntegrationTests.Infrastructure
             return client;
         }
 
-        private sealed class ApiFactory(string connectionString, TimeProvider time) : WebApplicationFactory<Program>
+        private sealed class ApiFactory(string connectionString, TimeProvider time, RecordingEmailTransport emails) : WebApplicationFactory<Program>
         {
             // A random key per run: nothing here is a real secret.
             private readonly string _jwtKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -164,6 +169,11 @@ namespace booking.IntegrationTests.Infrastructure
                 // The fake clock must not race a background sweep; tests run the sweep themselves.
                 builder.UseSetting("Bookings:ExpireHoldsInBackground", "false");
                 builder.UseSetting("Payments:RefundInBackground", "false");
+                // No mail server: tests run the sender themselves, with a transport that records.
+                builder.UseSetting("Email:Host", "smtp.example.test");
+                builder.UseSetting("Email:FromAddress", "no-reply@example.test");
+                builder.UseSetting("Email:WebBaseUrl", "https://web.example.test");
+                builder.UseSetting("Email:SendInBackground", "false");
 
                 // Rate limits are out of the way for ordinary tests; RateLimitingTests set low ones.
                 builder.UseSetting("RateLimiting:AuthPerMinute", "100000");
@@ -172,11 +182,14 @@ namespace booking.IntegrationTests.Infrastructure
                 builder.UseSetting("RateLimiting:BookingWritePerMinute", "100000");
                 builder.UseSetting("RateLimiting:BookingReadPerMinute", "100000");
                 builder.UseSetting("RateLimiting:PartnerWritePerMinute", "100000");
+                builder.UseSetting("RateLimiting:EmailPerMinute", "100000");
 
                 builder.ConfigureServices(services =>
                 {
                     services.RemoveAll<TimeProvider>();
                     services.AddSingleton(time);
+                    services.RemoveAll<IEmailTransport>();
+                    services.AddSingleton<IEmailTransport>(emails);
                 });
             }
         }

@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using booking.Infrastructure;
 using booking.Services.Auth;
+using booking.Services.Email;
 using booking.Services.Inventory;
 using booking.Services.Payments;
 using booking.Services.Rooms;
@@ -27,6 +28,8 @@ builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 builder.Services.AddScoped<ILoginService, LoginService>();
+builder.Services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
+builder.Services.AddEmail();
 
 // Registered before AddIdentityCore, which would otherwise add Identity's own hasher.
 builder.Services.AddScoped<IPasswordHasher<User>, BcryptPasswordHasher>();
