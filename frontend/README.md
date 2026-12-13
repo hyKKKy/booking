@@ -43,7 +43,7 @@ A new hotel waits for an admin's approval before search shows it.
 | `npm run api:generate` | regenerates `src/lib/api/schema.d.ts` from the running API; run it after an API change |
 | `npm run test:e2e` | the traveler and partner flows in a browser (Playwright) |
 
-The end-to-end tests need the database, Mailpit (`docker compose up -d db mailpit`), the API (Development), the web app with
+The end-to-end tests need the database, Mailpit (`docker compose up -d db mailpit storage`), the API (Development), the web app with
 `PAYMENTS_TEST_MODE=true`, and an admin account:
 
 ```bash

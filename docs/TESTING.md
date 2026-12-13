@@ -68,3 +68,9 @@ search, sign-up, booking, token refresh, payment, cancellation and sign-out. The
 moderation, rooms and prices, check-in and check-out, the team, suspension, and pages that must not exist for
 others. They are not part of CI yet (see
 [frontend/README.md](../frontend/README.md)).
+
+## Photos
+
+Image processing is unit-tested, including all eight EXIF orientations and a file claiming an enormous size.
+API tests keep files in memory (`InMemoryFileStorage`); `S3FileStorageTests` runs the real client against
+SeaweedFS in a container.

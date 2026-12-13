@@ -195,3 +195,18 @@ Invitation body: `{ "email": "...", "role": "Manager" }`; preview and accept tak
 with `"code": "email.not_confirmed"`. Price body: `{ "from": "2030-05-01", "to": "2030-05-04",
 "price": 150.00 }`; `to` is not included. A hotel booking is a booking plus `guestName` and `guestEmail`, both
 `null` once the booking is no longer active.
+
+## Hotel photos
+
+| Method and path | Who | Result |
+|---|---|---|
+| `GET /api/hotels/{hotelId}/photos` | anyone for an active hotel | `200` photos in the hotel's order; the team and admins also get unapproved ones |
+| `GET /api/hotels/{hotelId}/photos/{photoId}/large`, `/thumbnail` | as above, per photo | `200 image/webp`; `404` when the caller may not see it |
+| `POST /api/hotels/{hotelId}/photos` | team, admin | `multipart/form-data`, field `file`: `201`; `400` unusable file; `409` 20 photos already |
+| `PUT /api/hotels/{hotelId}/photos/order` | team, admin | `{ "photoIds": [...] }` with every photo once: `204`; `409` otherwise |
+| `DELETE /api/hotels/{hotelId}/photos/{photoId}` | team, admin | `204` |
+| `POST /api/hotels/{hotelId}/photos/{photoId}/approve`, `/reject` | admin | `204`; `409` already so |
+| `GET /api/photos?status=Pending` | admin | paged moderation queue, oldest first |
+
+Search results carry `coverPhotoId`, the hotel's first approved photo, or `null`.
+Photo files have their own rate limit, `RateLimiting:MediaPerMinute` (default 600 per client address).
