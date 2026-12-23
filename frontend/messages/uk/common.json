@@ -10,7 +10,8 @@
     "language": "Мова",
     "partners": "Партнерам",
     "admin": "Адмін",
-    "password": "Пароль"
+    "password": "Пароль",
+    "favorites": "Збережені"
   },
   "home": "BooKing — на головну",
   "footer": "© {year} BooKing · портфоліо-проєкт",

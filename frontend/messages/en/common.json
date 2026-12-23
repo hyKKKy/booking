@@ -10,7 +10,8 @@
     "language": "Language",
     "partners": "For partners",
     "admin": "Admin",
-    "password": "Password"
+    "password": "Password",
+    "favorites": "Saved"
   },
   "home": "BooKing — home",
   "footer": "© {year} BooKing · portfolio project",

@@ -34,5 +34,6 @@
   "resetInvalid": "This link is not valid or has expired. Ask for a new one.",
   "wrongPassword": "The current password is wrong",
   "alreadyReviewed": "This stay has already been reviewed",
-  "cannotReview": "A stay can be reviewed after check-out"
+  "cannotReview": "A stay can be reviewed after check-out",
+  "favoritesFull": "You can save at most 200 properties"
 }

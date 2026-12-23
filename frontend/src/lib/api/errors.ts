@@ -29,6 +29,7 @@ export type ErrorKey =
   | 'resetInvalid'
   | 'wrongPassword'
   | 'alreadyReviewed'
+  | 'favoritesFull'
   | 'cannotReview'
   | 'emailLimit'
   | 'invalidPhoto'
