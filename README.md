@@ -71,9 +71,27 @@ dotnet test backend/BookingPlatform.sln
 
 The integration tests start PostgreSQL in Docker, so Docker must be running.
 
+## Running in Docker
+
+The backend and the web application are separate stacks that start, stop and rebuild independently. They meet
+on the shared network `booking-net`.
+
+```bash
+# Backend: PostgreSQL, Mailpit, photo storage and the API (set JWT_KEY in .env first, 32+ random characters)
+docker compose --profile api up -d --build        # API at http://localhost:5183, migrations applied at start
+
+# Web application, from its own file
+docker compose -f docker-compose.frontend.yml up -d --build   # http://localhost:3100
+```
+
+Either can run without the other. The web container reads the API address from `API_BASE_URL`
+(default `http://api:8080`, the API container). To use an API started with `dotnet run`, set
+`API_BASE_URL=http://host.docker.internal:5183`. The containers use the development configuration and are for
+local use only; `Database__MigrateOnStartup` is an opt-in switch that applies migrations when the API starts.
+
 ## Local infrastructure
 
-`docker compose up -d db mailpit storage` (see above) starts PostgreSQL, the development mail catcher and the
+`docker compose up -d db mailpit storage` (see above) starts only PostgreSQL, the development mail catcher and the
 photo storage. Data is kept in the `db-data` and `storage-data` volumes; caught emails are not kept.
 
 ## Documentation

@@ -115,6 +115,14 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 
 var app = builder.Build();
 
+// Opt-in: applies pending EF migrations before the first request. Meant for the local Docker setup,
+// where nothing else runs "dotnet ef database update". Off by default.
+if (builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+}
+
 // Configure the HTTP request pipeline.
 // First, so that everything after it sees the client's address and not the proxy's.
 app.UseForwardedHeaders();
