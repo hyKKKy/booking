@@ -29,6 +29,7 @@ namespace booking.Data
         public DbSet<EmailConfirmation> EmailConfirmations => Set<EmailConfirmation>();
         public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
         public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+        public DbSet<Review> Reviews => Set<Review>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -93,6 +94,18 @@ namespace booking.Data
                     .WithOne()
                     .HasForeignKey<EmailConfirmation>(c => c.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<Review>(review =>
+            {
+                review.Property(r => r.Comment).HasMaxLength(ReviewLimits.CommentMax);
+                // One review per stay, enforced here and not only by the service.
+                review.HasIndex(r => r.BookingId).IsUnique();
+                review.HasIndex(r => new { r.HotelId, r.CreatedAt });
+                review.ToTable(t => t.HasCheckConstraint(
+                    "CK_Reviews_Rating", $"\"Rating\" BETWEEN {ReviewLimits.RatingMin} AND {ReviewLimits.RatingMax}"));
+                review.HasOne<Booking>().WithOne().HasForeignKey<Review>(r => r.BookingId).OnDelete(DeleteBehavior.Restrict);
+                review.HasOne<Hotel>().WithMany().HasForeignKey(r => r.HotelId).OnDelete(DeleteBehavior.Restrict);
+                review.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
             });
             modelBuilder.Entity<AuditEntry>(entry =>
             {

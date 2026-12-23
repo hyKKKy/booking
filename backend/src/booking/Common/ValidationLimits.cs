@@ -73,6 +73,13 @@ namespace booking.Common
         public const int ConfirmationTokenMax = 128;
     }
 
+    public static class ReviewLimits
+    {
+        public const int RatingMin = 1;
+        public const int RatingMax = 5;
+        public const int CommentMax = 1000;
+    }
+
     public static class AuditLimits
     {
         public const int DetailsMax = 200;
