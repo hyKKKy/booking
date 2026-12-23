@@ -73,6 +73,12 @@ namespace booking.Common
         public const int ConfirmationTokenMax = 128;
     }
 
+    public static class FavoriteLimits
+    {
+        // Per user, so one account cannot fill the table.
+        public const int PerUserMax = 200;
+    }
+
     public static class ReviewLimits
     {
         public const int RatingMin = 1;
