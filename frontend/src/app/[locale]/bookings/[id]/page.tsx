@@ -10,10 +10,11 @@ import { cancelBooking, payBooking } from '@/features/bookings/actions';
 import { HoldBanner } from '@/features/bookings/hold-banner';
 import { lookupProperty } from '@/features/bookings/property-lookup';
 import { cancelConsequence, cancellation, canPay } from '@/features/bookings/rules';
+import { ReviewForm } from '@/features/reviews/review-form';
 import { Steps } from '@/features/bookings/steps';
 import { StaySummary } from '@/features/bookings/stay-summary';
 import { Link } from '@/i18n/navigation';
-import { getBooking, getPayment } from '@/lib/api/queries';
+import { getBooking, getMyReview, getPayment } from '@/lib/api/queries';
 import { requireSession, signedInRead } from '@/lib/auth/session';
 import { isGuid } from '@/lib/guid';
 import { moneyFormat } from '@/lib/money';
@@ -35,13 +36,15 @@ export default async function BookingPage({ params }: Props) {
 
   const booking = await signedInRead(getBooking(id), locale, path);
   if (!booking) notFound();
-  const [{ room, hotel }, payment] = await Promise.all([
+  const [{ room, hotel }, payment, review] = await Promise.all([
     lookupProperty(booking.roomTypeId),
     signedInRead(getPayment(id), locale, path),
+    booking.status === 'CheckedOut' ? signedInRead(getMyReview(id), locale, path) : null,
   ]);
 
   const t = await getTranslations('account');
   const checkout = await getTranslations('checkout');
+  const reviews = await getTranslations('reviews');
   const format = await getFormatter();
   const canCancel = cancellation(booking.status, booking.checkIn);
   const consequence = cancelConsequence(payment?.status);
@@ -105,6 +108,17 @@ export default async function BookingPage({ params }: Props) {
           </div>
         </details>
       )}
+
+      {booking.status === 'CheckedOut' &&
+        (review ? (
+          <section className="flex flex-col gap-1 border border-line p-4">
+            <h2 className="font-display text-xl">{reviews('yours')}</h2>
+            <p>{review.rating} / 5</p>
+            {review.comment && <p className="break-words whitespace-pre-line">{review.comment}</p>}
+          </section>
+        ) : (
+          <ReviewForm bookingId={id} />
+        ))}
 
       <Link href="/account/bookings" className={`${buttonVariants({ variant: 'link' })} self-start`}>
         {t('title')}

@@ -6,6 +6,7 @@ Tailwind CSS v4, next-intl.
 - Travelers: search, property page, booking, payment and "My bookings".
 - Partners (`/extranet`): properties, room types, rooms, prices by date, bookings with check-in and
   check-out, and the team. People join a team through an invitation link (`/invitations`).
+- Reviews: guests rate a completed stay on the booking page; the property page shows the average and the latest reviews.
 - Accounts: sign-in, registration, email confirmation, password reset (`/forgot-password`, `/reset-password`) and password change (`/account/password`).
 - Admins (`/admin/moderation`): approving and suspending properties.
 

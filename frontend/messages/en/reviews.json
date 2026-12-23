@@ -1,0 +1,13 @@
+{
+  "title": "Guest reviews",
+  "none": "No reviews yet",
+  "count": "{count, plural, one {# review} other {# reviews}}",
+  "ratingOf": "Rating {rating} out of 5",
+  "yours": "Your review",
+  "formTitle": "How was your stay?",
+  "rating": "Rating, 1 to 5",
+  "comment": "Comment (optional)",
+  "submit": "Send review",
+  "sending": "Sending…",
+  "invalid": "Choose a rating from 1 to 5. The comment can have up to 1000 characters."
+}

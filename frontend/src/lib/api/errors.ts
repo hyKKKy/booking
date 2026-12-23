@@ -28,6 +28,8 @@ export type ErrorKey =
   | 'confirmationInvalid'
   | 'resetInvalid'
   | 'wrongPassword'
+  | 'alreadyReviewed'
+  | 'cannotReview'
   | 'emailLimit'
   | 'invalidPhoto'
   | 'photoTooLarge'
