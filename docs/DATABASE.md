@@ -12,6 +12,7 @@ environment variable; it is not stored in the repository.
 | `Hotels` | `Status` is text: `Active`, `PendingReview`, `Suspended`; `CreatedByUserId` (nullable), indexed |
 | `HotelMembers` | key `(HotelId, UserId)`; `Role` is text: `Owner`, `Manager`; index on `UserId` |
 | `HotelInvitations` | unique `TokenHash` (SHA-256) and `(HotelId, Email)`; `Role` is text; `ExpiresAt` |
+| `Favorites` | key `(UserId, HotelId)`; `CreatedAt`; index `(UserId, CreatedAt)`; cascade with the user and the hotel |
 | `Reviews` | unique `BookingId` (one review per stay); `HotelId`, `UserId`, `Rating` (CHECK 1-5), `Comment` (<= 1000), `CreatedAt`, `Hidden`; index `(HotelId, CreatedAt)`; restrictive foreign keys |
 | `AuditEntries` | append-only; `At`, `ActorUserId?`, `Action`, `TargetType`, `TargetId`, `HotelId?`, `Details?` (no foreign keys, so records outlive users and hotels); indexes on `At`, `(HotelId, At)`, `(ActorUserId, At)` |
 | `PasswordResets` | key `UserId` (one open link per account); unique `TokenHash` (SHA-256); `ExpiresAt` |

@@ -20,6 +20,7 @@
 
 ## Photos
 
+- A signed-in user can save up to 200 public hotels. Saving twice or removing an unsaved hotel is not an error. A hotel that stops being public disappears from the list but stays saved, and returns if it becomes public again.
 - A guest can review a stay once, after check-out: a rating from 1 to 5 and an optional comment of up to 1000 characters. Reviews appear at once under the hotel with the guest's first name only. An admin can hide a review (and restore it); hidden reviews do not count towards the average. Hosts cannot edit or answer reviews yet.
 - A hotel has at most 20 photos, in an order its team chooses.
 - A file is a JPEG, PNG or WebP of at most 8 MB, at least 600 px on the long side and 400 px on the short one,
