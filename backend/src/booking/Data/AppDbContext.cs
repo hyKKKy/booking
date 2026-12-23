@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using booking.Common;
@@ -27,6 +27,7 @@ namespace booking.Data
         public DbSet<WebhookEvent> WebhookEvents => Set<WebhookEvent>();
         public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
         public DbSet<EmailConfirmation> EmailConfirmations => Set<EmailConfirmation>();
+        public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -90,6 +91,16 @@ namespace booking.Data
                 confirmation.HasOne<User>()
                     .WithOne()
                     .HasForeignKey<EmailConfirmation>(c => c.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<PasswordReset>(reset =>
+            {
+                reset.HasKey(r => r.UserId);
+                reset.Property(r => r.TokenHash).HasMaxLength(64);
+                reset.HasIndex(r => r.TokenHash).IsUnique();
+                reset.HasOne<User>()
+                    .WithOne()
+                    .HasForeignKey<PasswordReset>(r => r.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<HotelMember>(member =>

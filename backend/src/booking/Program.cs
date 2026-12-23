@@ -1,4 +1,4 @@
-﻿using booking.Common;
+using booking.Common;
 using booking.Data;
 using booking.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -31,6 +31,7 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 builder.Services.AddScoped<ILoginService, LoginService>();
 builder.Services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
+builder.Services.AddScoped<IPasswordService, PasswordService>();
 builder.Services.AddEmail();
 builder.Services.AddFileStorage();
 builder.Services.AddSingleton<ImageProcessor>();
