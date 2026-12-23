@@ -72,6 +72,14 @@ export async function getHotelsByStatus(status: HotelStatus, page: number, pageS
   return { items, totalCount: totalCount(result.response, items.length) };
 }
 
+/** For an admin: the trail of who changed what, newest first; `action` narrows it to one kind. */
+export async function getAuditEntries(action: string | undefined, page: number, pageSize: number) {
+  const api = await apiClient();
+  const result = await api.GET('/api/audit', { params: { query: { Action: action, Page: page, PageSize: pageSize } } });
+  const items = unwrap(result) ?? [];
+  return { items, totalCount: totalCount(result.response, items.length) };
+}
+
 export type QueuedPhoto = Photo & { hotelName: string; city: string };
 
 /** For an admin: the photos waiting for review, oldest first. */

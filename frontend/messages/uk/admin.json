@@ -10,9 +10,45 @@
   "sections": "Що перевіряти",
   "nav": {
     "properties": "Об’єкти",
-    "photos": "Фото"
+    "photos": "Фото",
+    "audit": "Журнал дій"
   },
   "photosTitle": "Модерація фото",
   "photoOf": "Фото: {name}",
-  "reject": "Відхилити"
+  "reject": "Відхилити",
+  "audit": {
+    "title": "Журнал дій",
+    "empty": "Записів ще немає",
+    "when": "Коли",
+    "who": "Хто",
+    "what": "Що",
+    "details": "Деталі",
+    "system": "Система",
+    "actions": {
+      "booking_confirmed": "Бронювання підтверджено",
+      "booking_cancelled": "Бронювання скасовано",
+      "booking_checked_in": "Гостя заселено",
+      "booking_checked_out": "Гостя виселено",
+      "hotel_created": "Об'єкт додано",
+      "hotel_updated": "Об'єкт змінено",
+      "hotel_approved": "Об'єкт схвалено",
+      "hotel_suspended": "Об'єкт призупинено",
+      "hotel_returned_to_review": "Об'єкт повернуто на перевірку",
+      "room_type_created": "Тип номера додано",
+      "room_type_updated": "Тип номера змінено",
+      "room_created": "Номер додано",
+      "room_updated": "Номер змінено",
+      "prices_set": "Ціни встановлено",
+      "prices_removed": "Ціни скасовано",
+      "photo_approved": "Фото схвалено",
+      "photo_rejected": "Фото відхилено",
+      "photo_deleted": "Фото видалено",
+      "member_removed": "Учасника команди видалено",
+      "invitation_created": "Запрошення створено",
+      "invitation_revoked": "Запрошення скасовано",
+      "invitation_accepted": "Запрошення прийнято",
+      "auth_password_reset": "Пароль скинуто",
+      "auth_password_changed": "Пароль змінено"
+    }
+  }
 }

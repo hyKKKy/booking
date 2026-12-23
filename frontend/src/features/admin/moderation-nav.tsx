@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 const SECTIONS = [
   { key: 'properties', href: '/admin/moderation' },
   { key: 'photos', href: '/admin/photos' },
+  { key: 'audit', href: '/admin/audit' },
 ] as const;
 
 export function ModerationNav({ current }: { current: (typeof SECTIONS)[number]['key'] }) {
