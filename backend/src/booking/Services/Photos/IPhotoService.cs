@@ -32,6 +32,7 @@ namespace booking.Services.Photos
         Task<PagedResult<ModerationPhotoDto>> GetForModerationAsync(
             PhotoStatus status, PageQuery paging, CancellationToken cancellationToken);
 
-        Task<Result> ModerateAsync(Guid hotelId, Guid photoId, bool approve, CancellationToken cancellationToken);
+        Task<Result> ModerateAsync(
+            Guid hotelId, Guid photoId, bool approve, Guid adminUserId, CancellationToken cancellationToken);
     }
 }

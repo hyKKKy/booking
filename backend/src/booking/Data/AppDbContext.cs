@@ -28,6 +28,7 @@ namespace booking.Data
         public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
         public DbSet<EmailConfirmation> EmailConfirmations => Set<EmailConfirmation>();
         public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
+        public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -92,6 +93,16 @@ namespace booking.Data
                     .WithOne()
                     .HasForeignKey<EmailConfirmation>(c => c.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<AuditEntry>(entry =>
+            {
+                entry.Property(e => e.Action).HasMaxLength(50);
+                entry.Property(e => e.TargetType).HasMaxLength(30);
+                entry.Property(e => e.Details).HasMaxLength(AuditLimits.DetailsMax);
+                // The newest first, for everyone, for one hotel and for one person.
+                entry.HasIndex(e => e.At);
+                entry.HasIndex(e => new { e.HotelId, e.At });
+                entry.HasIndex(e => new { e.ActorUserId, e.At });
             });
             modelBuilder.Entity<PasswordReset>(reset =>
             {

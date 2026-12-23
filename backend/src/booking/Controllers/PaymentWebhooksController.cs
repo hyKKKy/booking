@@ -1,6 +1,8 @@
 using booking.Services.Payments;
 using Microsoft.AspNetCore.Authorization;
+using booking.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace booking.Controllers
 {
@@ -23,6 +25,7 @@ namespace booking.Controllers
 
         [HttpPost("{provider}")]
         [RequestSizeLimit(64 * 1024)]
+        [EnableRateLimiting(RateLimitPolicies.Webhook)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

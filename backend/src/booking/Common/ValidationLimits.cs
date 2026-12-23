@@ -51,6 +51,9 @@ namespace booking.Common
         public const string BasePriceMin = "0.01";
         public const string BasePriceMax = "100000";
         public const int DescriptionMax = 200;
+
+        // Per hotel, so that one partner cannot fill the table.
+        public const int PerHotelMax = 50;
     }
 
     public static class UserLimits
@@ -70,8 +73,16 @@ namespace booking.Common
         public const int ConfirmationTokenMax = 128;
     }
 
+    public static class AuditLimits
+    {
+        public const int DetailsMax = 200;
+    }
+
     public static class RoomLimits
     {
         public const int NumberMax = 6;
+
+        // Per hotel, over all its room types.
+        public const int PerHotelMax = 500;
     }
 }

@@ -4,6 +4,7 @@ using booking.Common;
 using booking.Data;
 using booking.Entities;
 using booking.Entities.Enums;
+using booking.Services.Audit;
 using booking.Services.Email;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,7 @@ namespace booking.Services.Auth
         UserManager<User> userManager,
         ILoginService loginService,
         IEmailOutbox outbox,
+        IAuditLog audit,
         IOptions<EmailOptions> options,
         TimeProvider time) : IPasswordService
     {
@@ -87,7 +89,7 @@ namespace booking.Services.Auth
             user.EmailConfirmed = true;
             user.AccessFailedCount = 0;
             user.LockoutEnd = null;
-            await SetPasswordAsync(user, newPassword, cancellationToken);
+            await SetPasswordAsync(user, newPassword, AuditActions.PasswordReset, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return Result.Success();
         }
@@ -116,14 +118,15 @@ namespace booking.Services.Auth
                 return Result.Failure(ErrorType.NotFound, "There is no such account.");
             }
 
-            await SetPasswordAsync(user, newPassword, cancellationToken);
+            await SetPasswordAsync(user, newPassword, AuditActions.PasswordChanged, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return Result.Success();
         }
 
         // Must run inside a transaction that holds the user's lock. New security stamp and no live refresh
         // token: whoever knew the old password is signed out (an access token still lasts up to 15 minutes).
-        private async Task SetPasswordAsync(User user, string newPassword, CancellationToken cancellationToken)
+        private async Task SetPasswordAsync(
+            User user, string newPassword, string auditAction, CancellationToken cancellationToken)
         {
             user.PasswordHash = userManager.PasswordHasher.HashPassword(user, newPassword);
             user.SecurityStamp = Guid.NewGuid().ToString();
@@ -139,6 +142,9 @@ namespace booking.Services.Auth
                 .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);
             // Any other open link would let a second person set the password again.
             await context.PasswordResets.Where(r => r.UserId == user.Id).ExecuteDeleteAsync(cancellationToken);
+            // The person who set it is the account itself: a reset needs only the link, a change a session.
+            audit.Record(user.Id, auditAction, AuditTargets.User, user.Id);
+            await context.SaveChangesAsync(cancellationToken);
         }
 
         private Task LockUserAsync(Guid userId, CancellationToken cancellationToken) =>
