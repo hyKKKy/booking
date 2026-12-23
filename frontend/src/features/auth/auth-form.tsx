@@ -38,6 +38,11 @@ export function AuthForm({ mode, returnTo }: { mode: 'login' | 'register'; retur
           error={fieldError('password')}
           required
         />
+        {mode === 'login' && (
+          <Link href="/forgot-password" className="text-sm text-muted underline decoration-gold decoration-2 underline-offset-4">
+            {t('forgotLink')}
+          </Link>
+        )}
         <Button type="submit" disabled={pending}>
           {mode === 'login' ? t(pending ? 'loggingIn' : 'login') : t(pending ? 'registering' : 'register')}
         </Button>

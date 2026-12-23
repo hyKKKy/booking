@@ -9,7 +9,8 @@
     "signOut": "Вийти",
     "language": "Мова",
     "partners": "Партнерам",
-    "admin": "Адмін"
+    "admin": "Адмін",
+    "password": "Пароль"
   },
   "home": "BooKing — на головну",
   "footer": "© {year} BooKing · портфоліо-проєкт",
