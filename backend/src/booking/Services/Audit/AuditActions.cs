@@ -30,6 +30,10 @@ namespace booking.Services.Audit
         public const string InvitationRevoked = "invitation.revoked";
         public const string InvitationAccepted = "invitation.accepted";
 
+        public const string ReviewCreated = "review.created";
+        public const string ReviewHidden = "review.hidden";
+        public const string ReviewRestored = "review.restored";
+
         public const string PasswordReset = "auth.password_reset";
         public const string PasswordChanged = "auth.password_changed";
     }
@@ -43,5 +47,6 @@ namespace booking.Services.Audit
         public const string Photo = "photo";
         public const string User = "user";
         public const string Invitation = "invitation";
+        public const string Review = "review";
     }
 }

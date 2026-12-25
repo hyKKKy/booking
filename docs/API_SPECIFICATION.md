@@ -46,6 +46,10 @@ The search endpoint is not paginated; it returns at most 100 results.
 | `POST /api/auth/logout-all` | signed-in user | `204` | `401` |
 | `GET /api/auth/me` | signed-in user | `200` + user, with `emailConfirmed` | `401`, `404` user no longer exists |
 | `POST /api/auth/email-confirmation` | signed-in user | `204`, a new link is emailed (nothing if already confirmed) | `401`, `409` 5 links already sent to the address today |
+| `POST /api/bookings/{id}/review` | the guest of a checked-out booking, `{ "rating" 1-5, "comment" up to 1000 }` | `201` + review | `400` invalid, `401`, `404` not the caller's booking, `409` not checked out, or already reviewed |
+| `GET /api/bookings/{id}/review` | the guest | `200` + review | `401`, `404` none, or not the caller's booking |
+| `GET /api/hotels/{hotelId}/reviews`, `.../reviews/summary` | anyone for a public hotel; its team and admins otherwise | `200` + visible reviews (newest first, first name only, `X-Total-Count`) / `{ count, average }` | `404` |
+| `POST /api/reviews/{id}/hide`, `/restore` | admin | `204` | `401`, `403`, `404`, `409` already in that state |
 | `GET /api/audit` | admin; query `hotelId`, `actorUserId`, `action`, `from`, `to`, paging | `200` + entries, newest first, `X-Total-Count` | `401`, `403` |
 | `GET /api/hotels/{hotelId}/audit` | an owner of the hotel, or an admin; same filters (the route decides the hotel) | `200` + entries | `401`, `403` manager, `404` not a member |
 | `POST /api/auth/forgot-password` | anyone, `{ "email" }` | `204` for every address, registered or not; a link is emailed to a registered one | `400` missing or oversized value |
