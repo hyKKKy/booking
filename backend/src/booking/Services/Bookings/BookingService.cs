@@ -48,7 +48,8 @@ namespace booking.Services.Bookings
             CreateBookingDto dto,
             CancellationToken cancellationToken)
         {
-            var stay = StayRules.Validate(dto.CheckIn, dto.CheckOut, StayRules.Today(_timeProvider));
+            var today = await _context.TodayForRoomTypeAsync(_timeProvider, dto.RoomTypeId, cancellationToken);
+            var stay = StayRules.Validate(dto.CheckIn, dto.CheckOut, today);
             if (!stay.IsSuccess)
             {
                 return Result<BookingDto>.Failure(stay.Error!.Type, stay.Error.Message);
@@ -165,7 +166,7 @@ namespace booking.Services.Bookings
             // A cancellation refunds in full, so once the stay has begun a guest cannot take back a
             // night they may already have used. The hotel still can.
             if (found.Status == Status.Confirmed
-                && found.CheckIn <= StayRules.Today(_timeProvider)
+                && found.CheckIn <= await _context.TodayForRoomTypeAsync(_timeProvider, found.RoomTypeId, cancellationToken)
                 && await FindManagedAsync(id, actor, cancellationToken) == null)
             {
                 return Result.Failure(
@@ -245,7 +246,8 @@ namespace booking.Services.Bookings
             }
 
             var before = found.Status;
-            var checkedIn = found.CheckInTo(roomId, StayRules.Today(_timeProvider));
+            var checkedIn = found.CheckInTo(
+                roomId, await _context.TodayForRoomTypeAsync(_timeProvider, found.RoomTypeId, cancellationToken));
             if (!checkedIn.IsSuccess)
             {
                 return checkedIn;
@@ -289,7 +291,7 @@ namespace booking.Services.Bookings
             await RecordAsync(found, actor, AuditActions.BookingCheckedOut, before, cancellationToken);
 
             // Leaving early frees the nights that were not used, starting with tonight.
-            var today = StayRules.Today(_timeProvider);
+            var today = await _context.TodayForRoomTypeAsync(_timeProvider, found.RoomTypeId, cancellationToken);
             var freeFrom = today > found.CheckIn ? today : found.CheckIn;
             return await SaveStatusChangeAsync(
                 () => freeFrom < found.CheckOut

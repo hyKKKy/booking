@@ -8,7 +8,7 @@ namespace booking.UnitTests
     {
         private readonly FakeTimeProvider _time = new(new DateTimeOffset(2030, 3, 10, 12, 0, 0, TimeSpan.Zero));
 
-        private DateOnly Today => StayRules.Today(_time);
+        private DateOnly Today => HotelTimeZone.Today(_time, "UTC");
 
         [Fact]
         public void Nights_Stay_ExcludesCheckOutDay()
@@ -53,14 +53,6 @@ namespace booking.UnitTests
             _time.Advance(TimeSpan.FromHours(12));
 
             Assert.False(StayRules.Validate(checkIn, checkIn.AddDays(1), Today).IsSuccess);
-        }
-
-        [Fact]
-        public void Today_LocalTimeAheadOfUtc_UsesUtcDate()
-        {
-            var time = new FakeTimeProvider(new DateTimeOffset(2030, 3, 11, 1, 0, 0, TimeSpan.FromHours(3)));
-
-            Assert.Equal(new DateOnly(2030, 3, 10), StayRules.Today(time));
         }
     }
 }

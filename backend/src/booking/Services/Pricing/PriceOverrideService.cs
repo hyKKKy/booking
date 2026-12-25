@@ -52,13 +52,14 @@ namespace booking.Services.Pricing
                 return allowed;
             }
 
-            var past = CheckNotPast(dto.From!.Value);
+            var today = await _context.TodayForRoomTypeAsync(_timeProvider, roomTypeId, cancellationToken);
+            var past = CheckNotPast(dto.From!.Value, today);
             if (!past.IsSuccess)
             {
                 return past;
             }
 
-            if (dto.To!.Value.DayNumber - StayRules.Today(_timeProvider).DayNumber > MaxDaysAhead)
+            if (dto.To!.Value.DayNumber - today.DayNumber > MaxDaysAhead)
             {
                 return Result.Failure(
                     ErrorType.Validation, $"Prices can be set at most {MaxDaysAhead} days ahead.");
@@ -97,7 +98,8 @@ namespace booking.Services.Pricing
                 return allowed;
             }
 
-            var past = CheckNotPast(range.From!.Value);
+            var past = CheckNotPast(
+                range.From!.Value, await _context.TodayForRoomTypeAsync(_timeProvider, roomTypeId, cancellationToken));
             if (!past.IsSuccess)
             {
                 return past;
@@ -148,8 +150,8 @@ namespace booking.Services.Pricing
             return Result.Success();
         }
 
-        private Result CheckNotPast(DateOnly from) =>
-            from < StayRules.Today(_timeProvider)
+        private static Result CheckNotPast(DateOnly from, DateOnly today) =>
+            from < today
                 ? Result.Failure(ErrorType.Validation, "Prices of past nights cannot be changed.")
                 : Result.Success();
     }

@@ -63,7 +63,8 @@ namespace booking.Services.Rooms
             await _context.SaveChangesAsync(cancellationToken);
             // Adding a room only raises the totals, so a failure means the counters are already wrong.
             // The failed statement aborts the transaction: reporting success would report a lost room.
-            if (!await _inventory.TrySyncTotalsAsync(roomType.Id, StayRules.Today(_timeProvider), cancellationToken))
+            if (!await _inventory.TrySyncTotalsAsync(
+                roomType.Id, await _context.TodayForHotelAsync(_timeProvider, roomType.HotelId, cancellationToken), cancellationToken))
             {
                 return Result<RoomDto>.Failure(ErrorType.Conflict, InconsistentInventory);
             }
@@ -118,7 +119,7 @@ namespace booking.Services.Rooms
                 return Result.Failure(ErrorType.Conflict, DuplicateNumber(dto.Number));
             }
 
-            var today = StayRules.Today(_timeProvider);
+            var today = await _context.TodayForHotelAsync(_timeProvider, target.HotelId, cancellationToken);
             bool moves = target.Id != sourceTypeId;
             if (moves)
             {
