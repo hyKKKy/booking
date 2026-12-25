@@ -26,6 +26,8 @@ export type ErrorKey =
   | 'alreadyDecided'
   | 'emailNotConfirmed'
   | 'confirmationInvalid'
+  | 'resetInvalid'
+  | 'wrongPassword'
   | 'emailLimit'
   | 'invalidPhoto'
   | 'photoTooLarge'

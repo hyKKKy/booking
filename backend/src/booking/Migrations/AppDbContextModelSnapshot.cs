@@ -387,6 +387,27 @@ namespace booking.Migrations
                         });
                 });
 
+            modelBuilder.Entity("booking.Entities.PasswordReset", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("PasswordResets");
+                });
+
             modelBuilder.Entity("booking.Entities.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -801,6 +822,15 @@ namespace booking.Migrations
                         .IsRequired();
 
                     b.Navigation("RoomType");
+                });
+
+            modelBuilder.Entity("booking.Entities.PasswordReset", b =>
+                {
+                    b.HasOne("booking.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("booking.Entities.PasswordReset", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("booking.Entities.Payment", b =>
