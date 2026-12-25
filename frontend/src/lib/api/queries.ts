@@ -30,7 +30,7 @@ export type RoomOffer = {
   nights: Night[];
   coverPhotoId: string | null;
 };
-export type Hotel = { id: string; name: string; city: string; address: string; description: string | null };
+export type Hotel = { id: string; name: string; city: string; address: string; description: string | null; timeZoneId: string };
 export type RoomType = {
   id: string;
   hotelId: string;
@@ -99,7 +99,16 @@ export async function searchRooms({ city, checkIn, checkOut, guests }: Search): 
 export const getHotel = cache(async (id: string): Promise<Hotel | null> => {
   const api = await apiClient();
   const dto = unwrap(await api.GET('/api/Hotels/{id}', { params: { path: { id } } }));
-  return dto && { id: dto.id!, name: dto.name, city: dto.city, address: dto.address, description: dto.description ?? null };
+  return (
+    dto && {
+      id: dto.id!,
+      name: dto.name,
+      city: dto.city,
+      address: dto.address,
+      description: dto.description ?? null,
+      timeZoneId: dto.timeZoneId ?? 'UTC',
+    }
+  );
 });
 
 export function toRoomType(dto: Schemas['RoomTypeDto']): RoomType {
@@ -156,6 +165,7 @@ export async function getFavorites(page: number, pageSize: number) {
     city: dto.city!,
     address: dto.address!,
     description: dto.description ?? null,
+    timeZoneId: dto.timeZoneId ?? 'UTC',
   }));
   return { items, totalCount: Number(result.response.headers.get('X-Total-Count') ?? items.length) };
 }

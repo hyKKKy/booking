@@ -43,6 +43,7 @@ namespace booking.Data
                 hotel.Property(h => h.Address).HasMaxLength(HotelLimits.AddressMax);
                 hotel.Property(h => h.City).HasMaxLength(HotelLimits.CityMax);
                 hotel.Property(h => h.Description).HasMaxLength(HotelLimits.DescriptionMax);
+                hotel.Property(h => h.TimeZoneId).HasMaxLength(HotelLimits.TimeZoneMax).HasDefaultValue("UTC");
                 hotel.Property(h => h.Status).HasConversion<string>().HasMaxLength(20);
                 hotel.HasOne<User>().WithMany().HasForeignKey(h => h.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
             });

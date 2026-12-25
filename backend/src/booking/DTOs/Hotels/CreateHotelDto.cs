@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using booking.Common;
+using booking.Infrastructure;
 
 namespace booking.DTOs.Hotels
 {
@@ -22,5 +23,10 @@ namespace booking.DTOs.Hotels
 
         [StringLength(HotelLimits.DescriptionMax, ErrorMessage = "Description cannot exceed {1} characters.")]
         public string? Description { get; set; }
+
+        // Optional. A new hotel without one uses UTC; an update without one keeps the current zone.
+        [StringLength(HotelLimits.TimeZoneMax, ErrorMessage = "Time zone cannot exceed {1} characters.")]
+        [TimeZoneId]
+        public string? TimeZoneId { get; set; }
     }
 }

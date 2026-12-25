@@ -46,7 +46,7 @@ export default async function BookingPage({ params }: Props) {
   const checkout = await getTranslations('checkout');
   const reviews = await getTranslations('reviews');
   const format = await getFormatter();
-  const canCancel = cancellation(booking.status, booking.checkIn);
+  const canCancel = cancellation(booking.status, booking.checkIn, new Date(), hotel?.timeZoneId);
   const consequence = cancelConsequence(payment?.status);
 
   return (

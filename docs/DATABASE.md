@@ -36,7 +36,7 @@ under `hotels/{hotelId}/{photoId}/`. Uploads and reordering lock the hotel row, 
 
 ## Text column sizes
 
-Hotel `Name` 100, `Address` 200, `City` 100, `Description` 500; room type `Name` 50, `Description` 200;
+Hotel `Name` 100, `Address` 200, `City` 100, `Description` 500, `TimeZoneId` 64 (default `UTC`); room type `Name` 50, `Description` 200;
 room `Number` 6. These are `varchar(n)` columns with the same limits as the API validation
 (`Common/ValidationLimits.cs`), so the database refuses longer text even if it does not come through
 the API (SQLSTATE `22001`). User `Name` 100 and `Email` 254.

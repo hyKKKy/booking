@@ -11,8 +11,9 @@ export function staffActions(
   { status, checkIn, checkOut }: { status: BookingStatus; checkIn: string; checkOut: string },
   isAdmin: boolean,
   now: Date = new Date(),
+  timeZone = 'UTC',
 ): StaffAction[] {
-  const day = today(now);
+  const day = today(now, timeZone);
   switch (status) {
     case 'Pending':
       // By hand only an admin confirms; otherwise the payment does.

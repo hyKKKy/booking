@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using booking.DTOs.Hotels;
 using booking.Entities.Enums;
+using booking.Domain;
 using booking.Infrastructure;
 using booking.Services.Audit;
 using Microsoft.AspNetCore.RateLimiting;
@@ -34,6 +35,7 @@ namespace booking.Controllers
                 Address = hotel.Address,
                 City = hotel.City,
                 Description = hotel.Description,
+                TimeZoneId = hotel.TimeZoneId,
                 Status = hotel.Status
             };
         }
@@ -57,6 +59,7 @@ namespace booking.Controllers
                 Address = dto.Address,
                 City = dto.City,
                 Description = dto.Description,
+                TimeZoneId = dto.TimeZoneId ?? HotelTimeZone.Default,
                 CreatedByUserId = actor.UserId
             };
 
@@ -193,6 +196,13 @@ namespace booking.Controllers
             hotel.Address = dto.Address;
             hotel.City = dto.City;
             hotel.Description = dto.Description;
+            // Not shown to the public as text, so it does not send the hotel back to review.
+            if (dto.TimeZoneId != null && dto.TimeZoneId != hotel.TimeZoneId)
+            {
+                hotel.TimeZoneId = dto.TimeZoneId;
+                changed.Add("time_zone");
+            }
+
             if (changed.Count > 0)
             {
                 // Field names only: what was typed may be personal.

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { addDays, isDate, nightsBetween, today } from '@/lib/dates';
+import { addDays, earliestToday, isDate, nightsBetween, today } from '@/lib/dates';
 
 // The same limits as the API. The API stays the authority; this only avoids pointless requests.
 export const MAX_NIGHTS = 30;
@@ -17,7 +17,7 @@ const staySchema = z
   .superRefine(({ checkIn, checkOut }, context) => {
     if (!isDate(checkIn) || !isDate(checkOut)) return;
     const nights = nightsBetween(checkIn, checkOut);
-    if (checkIn < today() || nights < 1 || nights > MAX_NIGHTS) {
+    if (checkIn < earliestToday() || nights < 1 || nights > MAX_NIGHTS) {
       context.addIssue({ code: 'custom', path: ['checkOut'], message: 'stay' });
     }
   });

@@ -10,14 +10,14 @@ export function shiftMonth(month: string, by: number) {
 }
 
 /** The months a price can be set in. */
-export function monthBounds(now: Date = new Date()) {
-  const day = today(now);
+export function monthBounds(now: Date = new Date(), timeZone = 'UTC') {
+  const day = today(now, timeZone);
   return { first: day.slice(0, 7), last: addDays(day, MAX_DAYS_AHEAD).slice(0, 7) };
 }
 
 /** A month from the URL, moved inside the bounds; anything unreadable is the current month. */
-export function parseMonth(value: string | undefined, now: Date = new Date()) {
-  const { first, last } = monthBounds(now);
+export function parseMonth(value: string | undefined, now: Date = new Date(), timeZone = 'UTC') {
+  const { first, last } = monthBounds(now, timeZone);
   if (!value || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value) || value < first) return first;
   return value > last ? last : value;
 }

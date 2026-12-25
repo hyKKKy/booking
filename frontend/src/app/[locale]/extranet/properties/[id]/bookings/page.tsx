@@ -67,7 +67,7 @@ export default async function HotelBookingsPage({ params, searchParams }: Props)
       ) : (
         <ul className="flex flex-col border border-ink">
           {items.map((booking) => {
-            const actions = staffActions(booking, user.isAdmin);
+            const actions = staffActions(booking, user.isAdmin, new Date(), hotel.timeZoneId);
             const ofType = rooms.filter((room) => room.roomTypeId === booking.roomTypeId);
             const assigned = rooms.find((room) => room.id === booking.roomId);
             const hidden = { bookingId: booking.id };

@@ -205,6 +205,9 @@ not manage something gets `404`, as for an unknown id.
 | `PUT /api/roomtypes/{id}/prices` | member | `204` | `400`, `404` |
 | `DELETE /api/roomtypes/{id}/prices?from=&to=` | member | `204` | `400`, `404` |
 
+A hotel has a `timeZoneId`, an IANA name such as `Europe/Kyiv`. It is optional in `POST` (`UTC`) and in `PUT`
+(unchanged); an unknown name is a `400`.
+
 Invitation body: `{ "email": "...", "role": "Manager" }`; preview and accept take `{ "token": "..." }`. A refusal for an unconfirmed email is a `403`
 with `"code": "email.not_confirmed"`. Price body: `{ "from": "2030-05-01", "to": "2030-05-04",
 "price": 150.00 }`; `to` is not included. A hotel booking is a booking plus `guestName` and `guestEmail`, both
