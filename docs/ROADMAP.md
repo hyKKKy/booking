@@ -29,6 +29,7 @@
 - Audit trail of changes, per-hotel and admin views; limits on room types and rooms; webhook rate limit; re-review on description edits
 - Password reset by email link and password change; sessions end on both
 - Docker: separate images and compose files for the backend and the web application
+- Hotel time zones: "today" is the date at the hotel
 
 ## Next
 

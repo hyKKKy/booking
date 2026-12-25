@@ -34,7 +34,10 @@
 - A stay is the half-open interval `[CheckIn, CheckOut)`: the check-out day is not a night.
 - `CheckOut` is after `CheckIn`; a stay is at most 30 nights.
 - A hotel has at most 50 room types and 500 rooms. A partner changing a hotel's name, address, city or description, or a room type's name or description, sends an approved hotel back to review; an admin's change does not.
-- `CheckIn` cannot be in the past. "Today" is the UTC date (property time zones are planned).
+- `CheckIn` cannot be in the past. "Today" is the date at the hotel, in its time zone; the same date decides
+  cancellation by the guest, check-in, check-out and which nights can still be priced.
+- A hotel has an IANA time zone (`UTC` until one is set). Changing it does not send the hotel back to review.
+- Search accepts a date that is still today somewhere on Earth, then leaves out the hotels where it is past.
 
 ## Price
 
