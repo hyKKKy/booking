@@ -39,7 +39,8 @@
     "lastNight": "Last night",
     "price": "Price per night, UAH",
     "email": "Email of the person",
-    "role": "Role"
+    "role": "Role",
+    "timeZone": "Time zone"
   },
   "rooms": {
     "types": "Room types",
@@ -111,7 +112,8 @@
     "roomNumber": "Enter 1 to 6 characters",
     "date": "Choose a date",
     "range": "The last night is the first one or later, at most 366 nights",
-    "email": "Enter a valid email address"
+    "email": "Enter a valid email address",
+    "timeZone": "Choose a time zone"
   },
   "invitation": {
     "title": "Invitation to a team",

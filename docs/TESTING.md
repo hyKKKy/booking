@@ -33,6 +33,7 @@ The real API (`WebApplicationFactory<Program>`) on a real PostgreSQL, with the r
 | `BookingAuthorizationTests` | 401 / 403 / 404 / success for every booking endpoint and caller |
 | `CatalogAuthorizationTests` | the same matrix for hotels, room types, rooms and `auth/me` |
 | `SearchTests` | city, guests, availability per night, per-night prices, ordering, validation, anonymous access |
+| `HotelTimeZoneTests` | "today" at the hotel for booking, search and prices; setting and keeping the zone |
 | `RoomTypeChangeTests` | when a room may or may not move to another room type |
 | `BookingConcurrencyTests` | parallel requests: last room, overlapping dates, more requests than rooms, confirm vs cancel, room move vs booking, room type edit vs booking, duplicate room type name |
 

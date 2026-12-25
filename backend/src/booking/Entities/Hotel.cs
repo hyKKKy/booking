@@ -10,6 +10,8 @@ namespace booking.Entities
         public required string Address { get; set; }
         public required string City { get; set; }
         public string? Description { get; set; }
+        // IANA name such as "Europe/Kyiv". Decides what "today" means for this hotel's bookings and prices.
+        public string TimeZoneId { get; set; } = "UTC";
         // Who added it. The limit of hotels waiting for review counts these, not memberships, so that
         // being put into a team cannot use up anyone's own limit.
         public Guid? CreatedByUserId { get; set; }

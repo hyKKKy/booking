@@ -30,5 +30,10 @@
   "photoTooLarge": "The photo is larger than 8 MB",
   "tooManyPhotos": "A property can have at most 20 photos",
   "photosChanged": "The photos have changed in the meantime. Try again.",
-  "sessionRenewed": "Your session was renewed. Send the photo again."
+  "sessionRenewed": "Your session was renewed. Send the photo again.",
+  "resetInvalid": "This link is not valid or has expired. Ask for a new one.",
+  "wrongPassword": "The current password is wrong",
+  "alreadyReviewed": "This stay has already been reviewed",
+  "cannotReview": "A stay can be reviewed after check-out",
+  "favoritesFull": "You can save at most 200 properties"
 }

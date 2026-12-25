@@ -20,6 +20,7 @@ export const hotelSchema = z.object({
   city: text(2, 100, 'city'),
   address: text(5, 200, 'address'),
   description,
+  timeZoneId: text(1, 64, 'timeZone'),
 });
 
 export const roomTypeSchema = z.object({
@@ -56,6 +57,7 @@ export type FieldErrorKey =
   | 'city'
   | 'address'
   | 'description'
+  | 'timeZone'
   | 'roomTypeName'
   | 'capacity'
   | 'price'

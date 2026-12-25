@@ -3,6 +3,7 @@ using booking.Data;
 using booking.DTOs.Photos;
 using booking.Entities;
 using booking.Entities.Enums;
+using booking.Services.Audit;
 using booking.Services.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -16,14 +17,17 @@ namespace booking.Services.Photos
         private readonly ImageProcessor _processor;
         private readonly TimeProvider _timeProvider;
         private readonly ILogger<PhotoService> _logger;
+        private readonly IAuditLog _audit;
 
         public PhotoService(
             AppDbContext context,
             IFileStorage storage,
             ImageProcessor processor,
             TimeProvider timeProvider,
-            ILogger<PhotoService> logger)
+            ILogger<PhotoService> logger,
+            IAuditLog audit)
         {
+            _audit = audit;
             _context = context;
             _storage = storage;
             _processor = processor;
@@ -206,6 +210,7 @@ namespace booking.Services.Photos
                 return Result.Failure(ErrorType.NotFound, "Photo not found.");
             }
 
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
             int deleted = await _context.HotelPhotos
                 .Where(p => p.Id == photoId && p.HotelId == hotelId)
                 .ExecuteDeleteAsync(cancellationToken);
@@ -213,6 +218,10 @@ namespace booking.Services.Photos
             {
                 return Result.Failure(ErrorType.NotFound, "Photo not found.");
             }
+
+            _audit.Record(actor.UserId, AuditActions.PhotoDeleted, AuditTargets.Photo, photoId, hotelId);
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             await DeleteFilesAsync(hotelId, photoId);
             return Result.Success();
@@ -237,7 +246,7 @@ namespace booking.Services.Photos
                 .ToPagedAsync(paging, cancellationToken);
 
         public async Task<Result> ModerateAsync(
-            Guid hotelId, Guid photoId, bool approve, CancellationToken cancellationToken)
+            Guid hotelId, Guid photoId, bool approve, Guid adminUserId, CancellationToken cancellationToken)
         {
             var photo = await _context.HotelPhotos
                 .FirstOrDefaultAsync(p => p.Id == photoId && p.HotelId == hotelId, cancellationToken);
@@ -251,6 +260,13 @@ namespace booking.Services.Photos
             {
                 return decided;
             }
+
+            _audit.Record(
+                adminUserId,
+                approve ? AuditActions.PhotoApproved : AuditActions.PhotoRejected,
+                AuditTargets.Photo,
+                photoId,
+                hotelId);
 
             try
             {

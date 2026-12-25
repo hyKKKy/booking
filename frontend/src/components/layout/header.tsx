@@ -41,6 +41,16 @@ export async function Header() {
                 {t('nav.myBookings')}
               </Link>
             )}
+            {signedIn && (
+              <Link href="/account/favorites" className="py-1 hover:text-primary">
+                {t('nav.favorites')}
+              </Link>
+            )}
+            {signedIn && (
+              <Link href="/account/password" className="py-1 hover:text-primary">
+                {t('nav.password')}
+              </Link>
+            )}
           </nav>
           <LocaleSwitcher />
           {signedIn ? (

@@ -5,6 +5,7 @@ using booking.Data;
 using booking.DTOs.Invitations;
 using booking.Entities;
 using booking.Entities.Enums;
+using booking.Services.Audit;
 using booking.Services.Email;
 using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
@@ -18,10 +19,12 @@ namespace booking.Services.Properties
 
         private readonly IEmailOutbox _outbox;
         private readonly EmailOptions _email;
+        private readonly IAuditLog _audit;
 
         public InvitationService(
-            AppDbContext context, TimeProvider time, IEmailOutbox outbox, IOptions<EmailOptions> email)
+            AppDbContext context, TimeProvider time, IEmailOutbox outbox, IOptions<EmailOptions> email, IAuditLog audit)
         {
+            _audit = audit;
             _context = context;
             _time = time;
             _outbox = outbox;
@@ -97,6 +100,9 @@ namespace booking.Services.Properties
                 ExpiresAt = now.AddDays(InvitationLimits.LifetimeDays)
             };
             _context.HotelInvitations.Add(invitation);
+            // No address in the record: it is personal data, and the invitation itself says where it went.
+            _audit.Record(
+                actor.UserId, AuditActions.InvitationCreated, AuditTargets.Invitation, invitation.Id, hotelId, dto.Role.ToString());
             await _context.SaveChangesAsync(cancellationToken);
 
             var approvedName = await _context.Hotels
@@ -137,6 +143,9 @@ namespace booking.Services.Properties
             {
                 return Result.Failure(ErrorType.NotFound, "There is no such invitation.");
             }
+
+            _audit.Record(actor.UserId, AuditActions.InvitationRevoked, AuditTargets.Invitation, invitationId, hotelId);
+            await _context.SaveChangesAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
             return Result.Success();
@@ -197,6 +206,10 @@ namespace booking.Services.Properties
                 await _context.SaveChangesAsync(cancellationToken);
             }
 
+            _audit.Record(
+                userId, AuditActions.InvitationAccepted, AuditTargets.Invitation, invitation.Id, invitation.HotelId,
+                invitation.Role.ToString());
+            await _context.SaveChangesAsync(cancellationToken);
             // One use only.
             await _context.HotelInvitations
                 .Where(i => i.Id == invitation.Id)

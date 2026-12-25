@@ -2,6 +2,7 @@ using booking.Common;
 using booking.Data;
 using booking.Domain;
 using booking.DTOs.Prices;
+using booking.Services.Audit;
 using Microsoft.EntityFrameworkCore;
 
 namespace booking.Services.Pricing
@@ -15,9 +16,11 @@ namespace booking.Services.Pricing
 
         private readonly AppDbContext _context;
         private readonly TimeProvider _timeProvider;
+        private readonly IAuditLog _audit;
 
-        public PriceOverrideService(AppDbContext context, TimeProvider timeProvider)
+        public PriceOverrideService(AppDbContext context, TimeProvider timeProvider, IAuditLog audit)
         {
+            _audit = audit;
             _context = context;
             _timeProvider = timeProvider;
         }
@@ -49,13 +52,14 @@ namespace booking.Services.Pricing
                 return allowed;
             }
 
-            var past = CheckNotPast(dto.From!.Value);
+            var today = await _context.TodayForRoomTypeAsync(_timeProvider, roomTypeId, cancellationToken);
+            var past = CheckNotPast(dto.From!.Value, today);
             if (!past.IsSuccess)
             {
                 return past;
             }
 
-            if (dto.To!.Value.DayNumber - StayRules.Today(_timeProvider).DayNumber > MaxDaysAhead)
+            if (dto.To!.Value.DayNumber - today.DayNumber > MaxDaysAhead)
             {
                 return Result.Failure(
                     ErrorType.Validation, $"Prices can be set at most {MaxDaysAhead} days ahead.");
@@ -68,6 +72,7 @@ namespace booking.Services.Pricing
             }
 
             int days = dto.To!.Value.DayNumber - dto.From.Value.DayNumber;
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
             // One statement: all the nights change together, and two requests cannot create a duplicate.
             await _context.Database.ExecuteSqlAsync(
                 $"""
@@ -77,6 +82,10 @@ namespace booking.Services.Pricing
                 ORDER BY night
                 ON CONFLICT ("RoomTypeId", "Date") DO UPDATE SET "Price" = EXCLUDED."Price"
                 """, cancellationToken);
+            await RecordAsync(
+                AuditActions.PricesSet, roomTypeId, actor, $"{dto.From.Value:yyyy-MM-dd}..{dto.To.Value:yyyy-MM-dd} = {dto.Price}",
+                cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             return Result.Success();
         }
 
@@ -89,17 +98,34 @@ namespace booking.Services.Pricing
                 return allowed;
             }
 
-            var past = CheckNotPast(range.From!.Value);
+            var past = CheckNotPast(
+                range.From!.Value, await _context.TodayForRoomTypeAsync(_timeProvider, roomTypeId, cancellationToken));
             if (!past.IsSuccess)
             {
                 return past;
             }
 
             var (from, to) = (range.From.Value, range.To!.Value);
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
             await _context.PriceOverrides
                 .Where(po => po.RoomTypeId == roomTypeId && po.Date >= from && po.Date < to)
                 .ExecuteDeleteAsync(cancellationToken);
+            await RecordAsync(
+                AuditActions.PricesRemoved, roomTypeId, actor, $"{from:yyyy-MM-dd}..{to:yyyy-MM-dd}", cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             return Result.Success();
+        }
+
+        // Saved here, because nothing else saves after a price change made by a single SQL statement.
+        private async Task RecordAsync(
+            string action, Guid roomTypeId, Actor actor, string details, CancellationToken cancellationToken)
+        {
+            var hotelId = await _context.RoomTypes
+                .Where(rt => rt.Id == roomTypeId)
+                .Select(rt => (Guid?)rt.HotelId)
+                .FirstOrDefaultAsync(cancellationToken);
+            _audit.Record(actor.UserId, action, AuditTargets.RoomType, roomTypeId, hotelId, details);
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
         private async Task<Result> CheckAsync(
@@ -124,8 +150,8 @@ namespace booking.Services.Pricing
             return Result.Success();
         }
 
-        private Result CheckNotPast(DateOnly from) =>
-            from < StayRules.Today(_timeProvider)
+        private static Result CheckNotPast(DateOnly from, DateOnly today) =>
+            from < today
                 ? Result.Failure(ErrorType.Validation, "Prices of past nights cannot be changed.")
                 : Result.Success();
     }

@@ -16,6 +16,7 @@ export type ManagedHotel = {
   city: string;
   address: string;
   description: string | null;
+  timeZoneId: string;
   status: HotelStatus;
 };
 export type Room = { id: string; number: string; roomTypeId: string };
@@ -32,6 +33,7 @@ function toHotel(dto: Schemas['HotelDto']): ManagedHotel {
     city: dto.city,
     address: dto.address,
     description: dto.description ?? null,
+    timeZoneId: dto.timeZoneId ?? 'UTC',
     // The document describes the enum as a number, but the API writes its name.
     status: dto.status as unknown as HotelStatus,
   };
@@ -69,6 +71,14 @@ export async function getHotelsByStatus(status: HotelStatus, page: number, pageS
     params: { query: { status: status as unknown as Schemas['HotelStatus'], Page: page, PageSize: pageSize } },
   });
   const items = (unwrap(result) ?? []).map(toHotel);
+  return { items, totalCount: totalCount(result.response, items.length) };
+}
+
+/** For an admin: the trail of who changed what, newest first; `action` narrows it to one kind. */
+export async function getAuditEntries(action: string | undefined, page: number, pageSize: number) {
+  const api = await apiClient();
+  const result = await api.GET('/api/audit', { params: { query: { Action: action, Page: page, PageSize: pageSize } } });
+  const items = unwrap(result) ?? [];
   return { items, totalCount: totalCount(result.response, items.length) };
 }
 

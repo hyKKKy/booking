@@ -1,4 +1,4 @@
-﻿using booking.Common;
+using booking.Common;
 using booking.Data;
 using booking.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -7,11 +7,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using booking.Infrastructure;
+using booking.Services.Audit;
 using booking.Services.Auth;
 using booking.Services.Email;
 using booking.Services.Inventory;
 using booking.Services.Payments;
 using booking.Services.Photos;
+using booking.Services.Reviews;
 using booking.Services.Rooms;
 using booking.Services.Bookings;
 using booking.Services.Pricing;
@@ -31,6 +33,9 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 builder.Services.AddScoped<ILoginService, LoginService>();
 builder.Services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
+builder.Services.AddScoped<IPasswordService, PasswordService>();
+builder.Services.AddScoped<IAuditLog, AuditLog>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddEmail();
 builder.Services.AddFileStorage();
 builder.Services.AddSingleton<ImageProcessor>();
@@ -114,6 +119,14 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 });
 
 var app = builder.Build();
+
+// Opt-in: applies pending EF migrations before the first request. Meant for the local Docker setup,
+// where nothing else runs "dotnet ef database update". Off by default.
+if (builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+}
 
 // Configure the HTTP request pipeline.
 // First, so that everything after it sees the client's address and not the proxy's.

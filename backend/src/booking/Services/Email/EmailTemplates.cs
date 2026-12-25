@@ -15,6 +15,17 @@ namespace booking.Services.Email
             If you did not create the account, ignore this message and do not follow the link.
             """);
 
+        public static (string Subject, string Body) PasswordReset(string webBaseUrl, string token) => (
+            "Reset your BooKing password",
+            $"""
+            Choose a new password for your BooKing account:
+
+            {Link(webBaseUrl, "reset-password", token)}
+
+            The link works once, for {(int)EmailLimits.PasswordResetLinkLifetime.TotalMinutes} minutes.
+            If you did not ask for it, ignore this message: your password has not changed.
+            """);
+
         public static (string Subject, string Body) Invitation(
             string webBaseUrl, string token, string? approvedHotelName, int lifetimeDays) => (
             "You are invited to manage a property on BooKing",

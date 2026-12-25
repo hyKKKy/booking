@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using booking.Common;
@@ -27,6 +27,10 @@ namespace booking.Data
         public DbSet<WebhookEvent> WebhookEvents => Set<WebhookEvent>();
         public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
         public DbSet<EmailConfirmation> EmailConfirmations => Set<EmailConfirmation>();
+        public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
+        public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+        public DbSet<Review> Reviews => Set<Review>();
+        public DbSet<Favorite> Favorites => Set<Favorite>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -39,6 +43,7 @@ namespace booking.Data
                 hotel.Property(h => h.Address).HasMaxLength(HotelLimits.AddressMax);
                 hotel.Property(h => h.City).HasMaxLength(HotelLimits.CityMax);
                 hotel.Property(h => h.Description).HasMaxLength(HotelLimits.DescriptionMax);
+                hotel.Property(h => h.TimeZoneId).HasMaxLength(HotelLimits.TimeZoneMax).HasDefaultValue("UTC");
                 hotel.Property(h => h.Status).HasConversion<string>().HasMaxLength(20);
                 hotel.HasOne<User>().WithMany().HasForeignKey(h => h.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
             });
@@ -90,6 +95,46 @@ namespace booking.Data
                 confirmation.HasOne<User>()
                     .WithOne()
                     .HasForeignKey<EmailConfirmation>(c => c.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<Favorite>(favorite =>
+            {
+                favorite.HasKey(f => new { f.UserId, f.HotelId });
+                // The list of one user, newest first.
+                favorite.HasIndex(f => new { f.UserId, f.CreatedAt });
+                favorite.HasOne<User>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
+                favorite.HasOne<Hotel>().WithMany().HasForeignKey(f => f.HotelId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<Review>(review =>
+            {
+                review.Property(r => r.Comment).HasMaxLength(ReviewLimits.CommentMax);
+                // One review per stay, enforced here and not only by the service.
+                review.HasIndex(r => r.BookingId).IsUnique();
+                review.HasIndex(r => new { r.HotelId, r.CreatedAt });
+                review.ToTable(t => t.HasCheckConstraint(
+                    "CK_Reviews_Rating", $"\"Rating\" BETWEEN {ReviewLimits.RatingMin} AND {ReviewLimits.RatingMax}"));
+                review.HasOne<Booking>().WithOne().HasForeignKey<Review>(r => r.BookingId).OnDelete(DeleteBehavior.Restrict);
+                review.HasOne<Hotel>().WithMany().HasForeignKey(r => r.HotelId).OnDelete(DeleteBehavior.Restrict);
+                review.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<AuditEntry>(entry =>
+            {
+                entry.Property(e => e.Action).HasMaxLength(50);
+                entry.Property(e => e.TargetType).HasMaxLength(30);
+                entry.Property(e => e.Details).HasMaxLength(AuditLimits.DetailsMax);
+                // The newest first, for everyone, for one hotel and for one person.
+                entry.HasIndex(e => e.At);
+                entry.HasIndex(e => new { e.HotelId, e.At });
+                entry.HasIndex(e => new { e.ActorUserId, e.At });
+            });
+            modelBuilder.Entity<PasswordReset>(reset =>
+            {
+                reset.HasKey(r => r.UserId);
+                reset.Property(r => r.TokenHash).HasMaxLength(64);
+                reset.HasIndex(r => r.TokenHash).IsUnique();
+                reset.HasOne<User>()
+                    .WithOne()
+                    .HasForeignKey<PasswordReset>(r => r.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<HotelMember>(member =>

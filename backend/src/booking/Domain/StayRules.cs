@@ -15,10 +15,6 @@ namespace booking.Domain
             }
         }
 
-        // "Today" is the UTC date until hotels get their own time zone.
-        public static DateOnly Today(TimeProvider timeProvider) =>
-            DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-
         public static Result Validate(DateOnly checkIn, DateOnly checkOut, DateOnly today)
         {
             if (checkOut <= checkIn)

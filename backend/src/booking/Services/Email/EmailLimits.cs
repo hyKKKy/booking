@@ -4,6 +4,9 @@ namespace booking.Services.Email
     {
         public static readonly TimeSpan ConfirmationLinkLifetime = TimeSpan.FromHours(24);
 
+        // Short, because the link gives access to the account.
+        public static readonly TimeSpan PasswordResetLinkLifetime = TimeSpan.FromHours(1);
+
         // Per address and kind of message, so that nobody can use the API to flood a mailbox.
         public const int PerRecipientPerDay = 5;
 

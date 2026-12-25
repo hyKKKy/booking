@@ -4,6 +4,7 @@ using booking.Domain;
 using booking.DTOs.Bookings;
 using booking.Entities;
 using booking.Entities.Enums;
+using booking.Services.Audit;
 using booking.Services.Inventory;
 using booking.Services.Pricing;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ namespace booking.Services.Bookings
 
         private readonly AppDbContext _context;
         private readonly IInventoryService _inventory;
+        private readonly IAuditLog _audit;
         private readonly IPricingService _pricingService;
         private readonly TimeProvider _timeProvider;
         private readonly BookingOptions _options;
@@ -26,6 +28,7 @@ namespace booking.Services.Bookings
         public BookingService(
             AppDbContext context,
             IInventoryService inventory,
+            IAuditLog audit,
             IPricingService pricingService,
             TimeProvider timeProvider,
             IOptions<BookingOptions> options,
@@ -33,6 +36,7 @@ namespace booking.Services.Bookings
         {
             _context = context;
             _inventory = inventory;
+            _audit = audit;
             _pricingService = pricingService;
             _timeProvider = timeProvider;
             _options = options.Value;
@@ -44,7 +48,8 @@ namespace booking.Services.Bookings
             CreateBookingDto dto,
             CancellationToken cancellationToken)
         {
-            var stay = StayRules.Validate(dto.CheckIn, dto.CheckOut, StayRules.Today(_timeProvider));
+            var today = await _context.TodayForRoomTypeAsync(_timeProvider, dto.RoomTypeId, cancellationToken);
+            var stay = StayRules.Validate(dto.CheckIn, dto.CheckOut, today);
             if (!stay.IsSuccess)
             {
                 return Result<BookingDto>.Failure(stay.Error!.Type, stay.Error.Message);
@@ -161,18 +166,21 @@ namespace booking.Services.Bookings
             // A cancellation refunds in full, so once the stay has begun a guest cannot take back a
             // night they may already have used. The hotel still can.
             if (found.Status == Status.Confirmed
-                && found.CheckIn <= StayRules.Today(_timeProvider)
+                && found.CheckIn <= await _context.TodayForRoomTypeAsync(_timeProvider, found.RoomTypeId, cancellationToken)
                 && await FindManagedAsync(id, actor, cancellationToken) == null)
             {
                 return Result.Failure(
                     ErrorType.Conflict, "The stay has already started. Contact the hotel to cancel.");
             }
 
+            var before = found.Status;
             var cancelled = found.Cancel();
             if (!cancelled.IsSuccess)
             {
                 return cancelled;
             }
+
+            await RecordAsync(found, actor, AuditActions.BookingCancelled, before, cancellationToken);
 
             return await SaveStatusChangeAsync(
                 async () =>
@@ -203,11 +211,14 @@ namespace booking.Services.Bookings
                 return Result.Failure(ErrorType.Forbidden, "A booking is confirmed by its payment.");
             }
 
+            var before = found.Status;
             var confirmed = found.Confirm(_timeProvider.GetUtcNow());
             if (!confirmed.IsSuccess)
             {
                 return confirmed;
             }
+
+            await RecordAsync(found, actor, AuditActions.BookingConfirmed, before, cancellationToken);
 
             return await SaveStatusChangeAsync(
                 () => _inventory.ConfirmHoldAsync(found.RoomTypeId, found.CheckIn, found.CheckOut, cancellationToken),
@@ -234,11 +245,15 @@ namespace booking.Services.Bookings
                 return Result.Failure(ErrorType.NotFound, $"The booked room type has no room with ID {roomId}.");
             }
 
-            var checkedIn = found.CheckInTo(roomId, StayRules.Today(_timeProvider));
+            var before = found.Status;
+            var checkedIn = found.CheckInTo(
+                roomId, await _context.TodayForRoomTypeAsync(_timeProvider, found.RoomTypeId, cancellationToken));
             if (!checkedIn.IsSuccess)
             {
                 return checkedIn;
             }
+
+            await RecordAsync(found, actor, AuditActions.BookingCheckedIn, before, cancellationToken);
 
             try
             {
@@ -266,14 +281,17 @@ namespace booking.Services.Bookings
                 return Result.Failure(ErrorType.NotFound, BookingNotFound(id));
             }
 
+            var before = found.Status;
             var completed = found.CompleteStay();
             if (!completed.IsSuccess)
             {
                 return completed;
             }
 
+            await RecordAsync(found, actor, AuditActions.BookingCheckedOut, before, cancellationToken);
+
             // Leaving early frees the nights that were not used, starting with tonight.
-            var today = StayRules.Today(_timeProvider);
+            var today = await _context.TodayForRoomTypeAsync(_timeProvider, found.RoomTypeId, cancellationToken);
             var freeFrom = today > found.CheckIn ? today : found.CheckIn;
             return await SaveStatusChangeAsync(
                 () => freeFrom < found.CheckOut
@@ -400,6 +418,17 @@ namespace booking.Services.Bookings
             await alongWithIt();
             await transaction.CommitAsync(cancellationToken);
             return Result.Success();
+        }
+
+        // Added to the unit of work: it is saved together with the new status, or not at all.
+        private async Task RecordAsync(
+            Booking booking, Actor actor, string action, Status before, CancellationToken cancellationToken)
+        {
+            var hotelId = await _context.RoomTypes
+                .Where(rt => rt.Id == booking.RoomTypeId)
+                .Select(rt => (Guid?)rt.HotelId)
+                .FirstOrDefaultAsync(cancellationToken);
+            _audit.Record(actor.UserId, action, AuditTargets.Booking, booking.Id, hotelId, $"{before} -> {booking.Status}");
         }
 
         private static Result ChangedByAnotherRequest() =>

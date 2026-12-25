@@ -25,6 +25,7 @@ namespace booking.Controllers
         private readonly ITokenService _tokenService;
         private readonly IRefreshTokenService _refreshTokens;
         private readonly IEmailConfirmationService _confirmations;
+        private readonly IPasswordService _passwords;
         private readonly AppDbContext _context;
 
         public AuthController(
@@ -33,6 +34,7 @@ namespace booking.Controllers
             ITokenService tokenService,
             IRefreshTokenService refreshTokens,
             IEmailConfirmationService confirmations,
+            IPasswordService passwords,
             AppDbContext context)
         {
             _userManager = userManager;
@@ -40,6 +42,7 @@ namespace booking.Controllers
             _tokenService = tokenService;
             _refreshTokens = refreshTokens;
             _confirmations = confirmations;
+            _passwords = passwords;
             _context = context;
         }
 
@@ -213,6 +216,60 @@ namespace booking.Controllers
 
             var result = await _confirmations.ConfirmAsync(actor.UserId, dto.Token, cancellationToken);
             return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
+        }
+
+        // Answers the same for every address, registered or not.
+        [HttpPost("forgot-password")]
+        [EnableRateLimiting(RateLimitPolicies.Email)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto, CancellationToken cancellationToken)
+        {
+            await _passwords.RequestResetAsync(NormalizeEmail(dto.Email), cancellationToken);
+            return NoContent();
+        }
+
+        // The link alone is the proof: the owner of the mailbox may not be signed in.
+        [HttpPost("reset-password")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> ResetPassword(ResetPasswordDto dto, CancellationToken cancellationToken)
+        {
+            var result = await _passwords.ResetAsync(dto.Token, dto.NewPassword, cancellationToken);
+            return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
+        }
+
+        // Ends every session, then starts a new one for the caller, who stays signed in.
+        [Authorize]
+        [HttpPost("change-password")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
+        [ProducesResponseType<TokenDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> ChangePassword(ChangePasswordDto dto, CancellationToken cancellationToken)
+        {
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            var result = await _passwords.ChangeAsync(
+                actor.UserId, dto.CurrentPassword, dto.NewPassword, cancellationToken);
+            if (!result.IsSuccess)
+            {
+                return this.ToProblem(result.Error!);
+            }
+
+            var user = await _userManager.FindByIdAsync(actor.UserId.ToString());
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var refreshToken = await _refreshTokens.IssueAsync(user.Id, cancellationToken);
+            return Ok(Tokens(user, refreshToken));
         }
 
         [Authorize]

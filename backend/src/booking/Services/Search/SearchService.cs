@@ -25,7 +25,7 @@ namespace booking.Services.Search
             SearchRoomTypesQuery query,
             CancellationToken cancellationToken)
         {
-            var stay = StayRules.Validate(query.CheckIn, query.CheckOut, StayRules.Today(_timeProvider));
+            var stay = StayRules.Validate(query.CheckIn, query.CheckOut, HotelTimeZone.EarliestToday(_timeProvider));
             if (!stay.IsSuccess)
             {
                 return Result<IReadOnlyList<RoomTypeSearchResultDto>>.Failure(stay.Error!.Type, stay.Error.Message);
@@ -56,8 +56,12 @@ namespace booking.Services.Search
                     rt.HotelId,
                     rt.Hotel.Name,
                     rt.Hotel.City,
-                    rt.Hotel.Address))
+                    rt.Hotel.Address,
+                    rt.Hotel.TimeZoneId))
                 .ToListAsync(cancellationToken);
+
+            // The check above only rejects dates that are past everywhere; here, those past at this hotel.
+            candidates = [.. candidates.Where(c => query.CheckIn >= HotelTimeZone.Today(_timeProvider, c.TimeZoneId))];
 
             var ids = candidates.Select(c => c.Id).ToList();
 
@@ -136,6 +140,7 @@ namespace booking.Services.Search
             Guid HotelId,
             string HotelName,
             string City,
-            string Address);
+            string Address,
+            string TimeZoneId);
     }
 }

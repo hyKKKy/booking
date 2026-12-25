@@ -44,11 +44,11 @@ export default async function CalendarPage({ params, searchParams }: Props) {
     );
   }
 
-  const month = parseMonth(first(query.month));
-  const bounds = monthBounds();
+  const month = parseMonth(first(query.month), new Date(), hotel.timeZoneId);
+  const bounds = monthBounds(new Date(), hotel.timeZoneId);
   const grid = monthGrid(month);
   const prices = await signedInRead(getPriceOverrides(type.id, grid.from, grid.to), locale, path);
-  const now = today();
+  const now = today(new Date(), hotel.timeZoneId);
   // 2024-01-01 was a Monday.
   const weekdays = Array.from({ length: 7 }, (_, index) =>
     format.dateTime(toUtcDate(addDays('2024-01-01', index)), { weekday: 'short' }),

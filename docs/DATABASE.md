@@ -12,6 +12,10 @@ environment variable; it is not stored in the repository.
 | `Hotels` | `Status` is text: `Active`, `PendingReview`, `Suspended`; `CreatedByUserId` (nullable), indexed |
 | `HotelMembers` | key `(HotelId, UserId)`; `Role` is text: `Owner`, `Manager`; index on `UserId` |
 | `HotelInvitations` | unique `TokenHash` (SHA-256) and `(HotelId, Email)`; `Role` is text; `ExpiresAt` |
+| `Favorites` | key `(UserId, HotelId)`; `CreatedAt`; index `(UserId, CreatedAt)`; cascade with the user and the hotel |
+| `Reviews` | unique `BookingId` (one review per stay); `HotelId`, `UserId`, `Rating` (CHECK 1-5), `Comment` (<= 1000), `CreatedAt`, `Hidden`; index `(HotelId, CreatedAt)`; restrictive foreign keys |
+| `AuditEntries` | append-only; `At`, `ActorUserId?`, `Action`, `TargetType`, `TargetId`, `HotelId?`, `Details?` (no foreign keys, so records outlive users and hotels); indexes on `At`, `(HotelId, At)`, `(ActorUserId, At)` |
+| `PasswordResets` | key `UserId` (one open link per account); unique `TokenHash` (SHA-256); `ExpiresAt` |
 | `EmailConfirmations` | key `UserId` (one open link per account); unique `TokenHash` (SHA-256); `ExpiresAt` |
 | `EmailMessages` | the email queue: `Body` is erased once sent or given up; index on `(Recipient, Kind, CreatedAt)` and on `NextAttemptAt` for unsent rows; finished rows are deleted after 7 days |
 | `RoomTypes` | unique `(HotelId, Name)`; `BasePrice` is `numeric(18,2)` |
@@ -32,7 +36,7 @@ under `hotels/{hotelId}/{photoId}/`. Uploads and reordering lock the hotel row, 
 
 ## Text column sizes
 
-Hotel `Name` 100, `Address` 200, `City` 100, `Description` 500; room type `Name` 50, `Description` 200;
+Hotel `Name` 100, `Address` 200, `City` 100, `Description` 500, `TimeZoneId` 64 (default `UTC`); room type `Name` 50, `Description` 200;
 room `Number` 6. These are `varchar(n)` columns with the same limits as the API validation
 (`Common/ValidationLimits.cs`), so the database refuses longer text even if it does not come through
 the API (SQLSTATE `22001`). User `Name` 100 and `Email` 254.

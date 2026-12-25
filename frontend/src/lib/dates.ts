@@ -20,7 +20,17 @@ export function nightsBetween(checkIn: string, checkOut: string) {
   return Math.round((toUtcDate(checkOut).getTime() - toUtcDate(checkIn).getTime()) / DAY_MS);
 }
 
-/** "Today" as the API sees it: the UTC date. */
-export function today(now: Date = new Date()) {
-  return now.toISOString().slice(0, 10);
+/** The date at a hotel, which is what the API calls "today" for it. An unknown zone counts as UTC. */
+export function today(now: Date = new Date(), timeZone = 'UTC') {
+  try {
+    // The Canadian English format is year-month-day.
+    return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  } catch {
+    return now.toISOString().slice(0, 10);
+  }
+}
+
+/** The earliest "today" anywhere (UTC-12): as strict as a search can be before a hotel is known. */
+export function earliestToday(now: Date = new Date()) {
+  return new Date(now.getTime() - DAY_MS / 2).toISOString().slice(0, 10);
 }

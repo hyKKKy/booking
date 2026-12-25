@@ -118,8 +118,9 @@ namespace booking.IntegrationTests
         [InlineData("Renamed", "Main street 1", "Lviv", null, HotelStatus.PendingReview)]
         [InlineData("Test Hotel", "Other street 9", "Lviv", null, HotelStatus.PendingReview)]
         [InlineData("Test Hotel", "Main street 1", "Kyiv", null, HotelStatus.PendingReview)]
-        [InlineData("Test Hotel", "Main street 1", "Lviv", "Now with a pool", HotelStatus.Active)]
-        public async Task UpdateHotel_ChangingNameOrPlace_SendsItBackToReview(
+        [InlineData("Test Hotel", "Main street 1", "Lviv", "Now with a pool", HotelStatus.PendingReview)]
+        [InlineData("Test Hotel", "Main street 1", "Lviv", null, HotelStatus.Active)]
+        public async Task UpdateHotel_ChangingWhatThePublicReads_SendsItBackToReview(
             string name, string address, string city, string? description, HotelStatus expected)
         {
             var owner = await Data.AddUserAsync();

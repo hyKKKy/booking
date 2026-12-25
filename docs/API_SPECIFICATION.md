@@ -10,13 +10,14 @@ Requests are limited per minute (fixed window). Over the limit the API answers `
 
 | Area | Applies to | Counted per | Default |
 |---|---|---|---|
-| auth | `POST /api/auth/login`, `POST /api/auth/register` (shared counter) | client IP address | 10 / min |
+| auth | `POST /api/auth/login`, `register`, `reset-password`, `change-password` (shared counter) | client IP address | 10 / min |
 | session | `POST /api/auth/refresh`, `logout`, `logout-all` (shared counter) | client IP address | 30 / min |
 | search | `GET /api/search/room-types` | client IP address | 60 / min |
 | booking, writes | create, pay, cancel, confirm, check-in, check-out | signed-in user (IP address if not signed in) | 10 / min |
 | booking, reads | `GET /api/bookings/my`, `GET /api/bookings/{id}`, its payment | signed-in user (IP address if not signed in) | 60 / min |
 | partner writes | changes to hotels, room types, rooms, prices, members and invitations; previewing and accepting an invitation | signed-in user | 30 / min |
-| email | `POST /api/auth/email-confirmation` | signed-in user | 3 / min |
+| webhook | `POST /api/payments/webhooks/{provider}` | client IP address | 600 / min |
+| email | `POST /api/auth/email-confirmation`, `POST /api/auth/forgot-password` | signed-in user (IP address if not signed in) | 3 / min |
 
 The limits come from the `RateLimiting` configuration section (`AuthPerMinute`, `SessionPerMinute`, `SearchPerMinute`,
 `BookingWritePerMinute`, `BookingReadPerMinute`, `PartnerWritePerMinute`, `EmailPerMinute`); a value below 1 stops the application at startup.
@@ -45,6 +46,19 @@ The search endpoint is not paginated; it returns at most 100 results.
 | `POST /api/auth/logout-all` | signed-in user | `204` | `401` |
 | `GET /api/auth/me` | signed-in user | `200` + user, with `emailConfirmed` | `401`, `404` user no longer exists |
 | `POST /api/auth/email-confirmation` | signed-in user | `204`, a new link is emailed (nothing if already confirmed) | `401`, `409` 5 links already sent to the address today |
+| `POST /api/bookings/{id}/review` | the guest of a checked-out booking, `{ "rating" 1-5, "comment" up to 1000 }` | `201` + review | `400` invalid, `401`, `404` not the caller's booking, `409` not checked out, or already reviewed |
+| `GET /api/bookings/{id}/review` | the guest | `200` + review | `401`, `404` none, or not the caller's booking |
+| `GET /api/hotels/{hotelId}/reviews`, `.../reviews/summary` | anyone for a public hotel; its team and admins otherwise | `200` + visible reviews (newest first, first name only, `X-Total-Count`) / `{ count, average }` | `404` |
+| `POST /api/reviews/{id}/hide`, `/restore` | admin | `204` | `401`, `403`, `404`, `409` already in that state |
+| `GET /api/favorites` | signed-in user | `200` + saved hotels that are still public, newest first, `X-Total-Count` | `401` |
+| `GET /api/favorites/{hotelId}` | signed-in user | `204` if saved | `401`, `404` not saved |
+| `PUT /api/favorites/{hotelId}` | signed-in user | `204` (also if already saved) | `401`, `404` hotel missing or not public, `409` 200 saved already |
+| `DELETE /api/favorites/{hotelId}` | signed-in user | `204` (also if not saved) | `401` |
+| `GET /api/audit` | admin; query `hotelId`, `actorUserId`, `action`, `from`, `to`, paging | `200` + entries, newest first, `X-Total-Count` | `401`, `403` |
+| `GET /api/hotels/{hotelId}/audit` | an owner of the hotel, or an admin; same filters (the route decides the hotel) | `200` + entries | `401`, `403` manager, `404` not a member |
+| `POST /api/auth/forgot-password` | anyone, `{ "email" }` | `204` for every address, registered or not; a link is emailed to a registered one | `400` missing or oversized value |
+| `POST /api/auth/reset-password` | anyone with the emailed link, `{ "token", "newPassword" }` | `204`; the link works once, for 1 hour | `400` wrong, used or expired link, or a password that breaks the rules |
+| `POST /api/auth/change-password` | signed-in user, `{ "currentPassword", "newPassword" }` | `200` + new tokens (every session is ended, a new one starts) | `400` wrong current password or invalid new one, `401` |
 | `POST /api/auth/email-confirmation/confirm` | the account the link was made for, `{ "token" }` | `204` (also if already confirmed) | `400` wrong or expired link, `401` |
 
 Register body: `name` (2-100 characters), `email` (valid, at most 254), `password` (at least 8 characters and at
@@ -190,6 +204,9 @@ not manage something gets `404`, as for an unknown id.
 | `GET /api/roomtypes/{id}/prices?from=&to=` | member | `200`, overridden nights only | `400`, `404` |
 | `PUT /api/roomtypes/{id}/prices` | member | `204` | `400`, `404` |
 | `DELETE /api/roomtypes/{id}/prices?from=&to=` | member | `204` | `400`, `404` |
+
+A hotel has a `timeZoneId`, an IANA name such as `Europe/Kyiv`. It is optional in `POST` (`UTC`) and in `PUT`
+(unchanged); an unknown name is a `400`.
 
 Invitation body: `{ "email": "...", "role": "Manager" }`; preview and accept take `{ "token": "..." }`. A refusal for an unconfirmed email is a `403`
 with `"code": "email.not_confirmed"`. Price body: `{ "from": "2030-05-01", "to": "2030-05-04",

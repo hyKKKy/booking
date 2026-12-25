@@ -24,6 +24,32 @@ it works once, for 24 hours. At most 5 emails of a kind reach one address per da
 link 3 times a minute. Registration and invitations accept a bare address only, not `name <address>`.
 The mail server connection can be unencrypted only in Development. See `adr/0007-email-confirmation-and-outbox.md`.
 
+## Audit trail (implemented)
+
+Who confirmed, cancelled, checked in or out a booking, created or changed a hotel, room type, room or prices,
+moderated a hotel or photo, changed a team or an invitation, and reset or changed a password is stored in
+`AuditEntries`. A record is added in the same transaction as the change it describes, so a change without its
+record (or the reverse) cannot be committed. Records hold field names and status changes, never values typed by
+users or email addresses. Admins read everything (`GET /api/audit`); a hotel's owners read that hotel's trail.
+Rows are never updated or deleted by the application. Not recorded: guest bookings being created, payment events,
+and the system expiring holds. See `adr/0010-audit-trail.md`.
+
+Other limits added with it: at most 50 room types and 500 rooms per hotel (checked under the hotel's row lock),
+a rate limit on the payment webhook (600 per minute per address), and a partner's change to a hotel's description,
+or to a room type's name or description, sends an approved hotel back to review like a change of name or place.
+
+## Password reset and change (implemented)
+
+`forgot-password` answers `204` for every address, so it cannot be used to find registered ones (the work done
+differs slightly, so timing can still tell). The link is a one-time token in the same style as email confirmation:
+32 random bytes, only the SHA-256 hash stored, one open link per account, valid 1 hour, and it follows `#` so it
+stays out of logs. Using it needs no sign-in, because the mailbox is the proof. It sets the password, confirms the
+address, ends a lockout, deletes any other open link and revokes every refresh token. That also takes back an
+address someone else registered. `change-password` needs the current password; wrong guesses count towards the
+same lockout as sign-in attempts. It revokes every refresh token and issues a new one for the caller. New passwords
+follow the registration rules (`PasswordRules`). Access tokens already issued still work for up to 15 minutes.
+See `adr/0009-password-reset-and-change.md`.
+
 ## Uploaded photos (implemented)
 
 The format is read from the file's content, the pixel count is checked before decoding, and only re-encoded
@@ -60,29 +86,25 @@ Fixed one-minute windows, in memory, per application instance. Limits and counte
 Known limitations (planned work):
 
 - **Lockout can be abused.** Account lockout stops password guessing from rotating addresses, but anyone
-  who knows an email can lock that account for 15 minutes.
+  who knows an email can lock that account for 15 minutes. The owner can end it with a password reset.
 - The common-password list is a fixed top list, not a full breach database, and does not catch passwords built
   from the user's name or email.
-- Anyone signed in can add hotels (hidden until reviewed, at most 5 waiting). Room types, rooms and price rows per
-  hotel are bounded only by the write limit.
-- The description, room type names and room type descriptions of an approved hotel change without a new review.
+- Anyone signed in can add hotels (hidden until reviewed, at most 5 waiting).
 - A suspended hotel's members keep managing it, including its guests' names and emails.
 - Payments use a fake provider: no money moves. The webhook is authenticated by its signature; without
   `Payments:WebhookSecret` a random one is made at startup, so outside requests are refused. The secret belongs
   in User Secrets or the environment.
-- The webhook is not rate limited; its body is limited to 64 KB.
+- The webhook body is limited to 64 KB.
 - Registration still answers `409` for a taken email, so it can be used to test whether an email is registered
   (within the sign-in limit).
 - Email links are secrets. Their tokens follow `#`, so they are not sent to servers or logged. An unsent email
   holds its link in the database until it is sent or given up.
-- Someone can register another person's address. The account stays unconfirmed, but its owner cannot take the
-  address back until password reset exists.
+- Someone can register another person's address. The account stays unconfirmed; its owner takes it back with a
+  password reset, which confirms the address.
 - The daily limit per address can be used up by others, delaying a real email to it by a day.
 - The limit counts addresses as written. `name+tag@` variants of one mailbox each get their own, so only the
   sign-in limit per client address bounds them.
-- No audit trail of who confirmed, cancelled or changed what.
-- No password reset or password change yet. Logging out does not cancel an access
-  token that was already issued (at most 15 minutes).
+- Logging out or changing the password does not cancel an access token that was already issued (at most 15 minutes).
 - **Shared addresses share a counter.** Behind carrier NAT many users have the same address. Behind a proxy or
   the web server they do too, until `ForwardedHeaders` (API) and `TRUSTED_PROXY_HOPS` (web) are configured;
   a deployment must set both.

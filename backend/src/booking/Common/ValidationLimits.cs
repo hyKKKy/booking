@@ -10,6 +10,7 @@ namespace booking.Common
         public const int CityMin = 2;
         public const int CityMax = 100;
         public const int DescriptionMax = 500;
+        public const int TimeZoneMax = 64;
 
         // Hotels one partner may have waiting for review, so the queue cannot be flooded.
         public const int PendingPerOwnerMax = 5;
@@ -51,6 +52,9 @@ namespace booking.Common
         public const string BasePriceMin = "0.01";
         public const string BasePriceMax = "100000";
         public const int DescriptionMax = 200;
+
+        // Per hotel, so that one partner cannot fill the table.
+        public const int PerHotelMax = 50;
     }
 
     public static class UserLimits
@@ -70,8 +74,29 @@ namespace booking.Common
         public const int ConfirmationTokenMax = 128;
     }
 
+    public static class FavoriteLimits
+    {
+        // Per user, so one account cannot fill the table.
+        public const int PerUserMax = 200;
+    }
+
+    public static class ReviewLimits
+    {
+        public const int RatingMin = 1;
+        public const int RatingMax = 5;
+        public const int CommentMax = 1000;
+    }
+
+    public static class AuditLimits
+    {
+        public const int DetailsMax = 200;
+    }
+
     public static class RoomLimits
     {
         public const int NumberMax = 6;
+
+        // Per hotel, over all its room types.
+        public const int PerHotelMax = 500;
     }
 }

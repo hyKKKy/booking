@@ -131,7 +131,13 @@ namespace booking.Controllers
         private async Task<IActionResult> ModerateAsync(
             Guid hotelId, Guid photoId, bool approve, CancellationToken cancellationToken)
         {
-            var result = await _photos.ModerateAsync(hotelId, photoId, approve, cancellationToken);
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
+            var result = await _photos.ModerateAsync(hotelId, photoId, approve, actor.UserId, cancellationToken);
             return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
         }
 

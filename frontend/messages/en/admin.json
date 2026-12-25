@@ -10,9 +10,45 @@
   "sections": "What to moderate",
   "nav": {
     "properties": "Properties",
-    "photos": "Photos"
+    "photos": "Photos",
+    "audit": "Activity log"
   },
   "photosTitle": "Photo moderation",
   "photoOf": "Photo of {name}",
-  "reject": "Reject"
+  "reject": "Reject",
+  "audit": {
+    "title": "Activity log",
+    "empty": "Nothing recorded yet",
+    "when": "When",
+    "who": "Who",
+    "what": "What",
+    "details": "Details",
+    "system": "System",
+    "actions": {
+      "booking_confirmed": "Booking confirmed",
+      "booking_cancelled": "Booking cancelled",
+      "booking_checked_in": "Guest checked in",
+      "booking_checked_out": "Guest checked out",
+      "hotel_created": "Property added",
+      "hotel_updated": "Property edited",
+      "hotel_approved": "Property approved",
+      "hotel_suspended": "Property suspended",
+      "hotel_returned_to_review": "Property sent back to review",
+      "room_type_created": "Room type added",
+      "room_type_updated": "Room type edited",
+      "room_created": "Room added",
+      "room_updated": "Room edited",
+      "prices_set": "Prices set",
+      "prices_removed": "Prices removed",
+      "photo_approved": "Photo approved",
+      "photo_rejected": "Photo rejected",
+      "photo_deleted": "Photo deleted",
+      "member_removed": "Team member removed",
+      "invitation_created": "Invitation sent",
+      "invitation_revoked": "Invitation revoked",
+      "invitation_accepted": "Invitation accepted",
+      "auth_password_reset": "Password reset",
+      "auth_password_changed": "Password changed"
+    }
+  }
 }
