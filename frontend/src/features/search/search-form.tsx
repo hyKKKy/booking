@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { today, addDays } from '@/lib/dates';
+import { earliestToday, addDays } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 
 import { MAX_GUESTS } from './params';
@@ -35,11 +35,11 @@ export function SearchForm({ defaults, action, className }: Props) {
       )}
       <label className={cn(field, 'md:flex-1')}>
         <span className="label-caps text-muted">{t('checkIn')}</span>
-        <input name="checkIn" type="date" required min={today()} defaultValue={defaults.checkIn} className={input} />
+        <input name="checkIn" type="date" required min={earliestToday()} defaultValue={defaults.checkIn} className={input} />
       </label>
       <label className={cn(field, 'md:flex-1')}>
         <span className="label-caps text-muted">{t('checkOut')}</span>
-        <input name="checkOut" type="date" required min={addDays(today(), 1)} defaultValue={defaults.checkOut} className={input} />
+        <input name="checkOut" type="date" required min={addDays(earliestToday(), 1)} defaultValue={defaults.checkOut} className={input} />
       </label>
       <label className={cn(field, 'md:w-28 md:border-r-0')}>
         <span className="label-caps text-muted">{t('guests')}</span>

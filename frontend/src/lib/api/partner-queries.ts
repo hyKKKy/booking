@@ -16,6 +16,7 @@ export type ManagedHotel = {
   city: string;
   address: string;
   description: string | null;
+  timeZoneId: string;
   status: HotelStatus;
 };
 export type Room = { id: string; number: string; roomTypeId: string };
@@ -32,6 +33,7 @@ function toHotel(dto: Schemas['HotelDto']): ManagedHotel {
     city: dto.city,
     address: dto.address,
     description: dto.description ?? null,
+    timeZoneId: dto.timeZoneId ?? 'UTC',
     // The document describes the enum as a number, but the API writes its name.
     status: dto.status as unknown as HotelStatus,
   };

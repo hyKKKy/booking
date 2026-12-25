@@ -5,10 +5,10 @@ import { today } from '@/lib/dates';
  * What to offer the guest, following docs/BUSINESS_RULES.md. This only decides what is shown:
  * the API checks the same rules again when the request arrives.
  */
-export function cancellation(status: BookingStatus, checkIn: string, now: Date = new Date()) {
+export function cancellation(status: BookingStatus, checkIn: string, now: Date = new Date(), timeZone = 'UTC') {
   if (status === 'Pending') return 'allowed';
   if (status !== 'Confirmed') return 'none';
-  return today(now) < checkIn ? 'allowed' : 'ask-hotel';
+  return today(now, timeZone) < checkIn ? 'allowed' : 'ask-hotel';
 }
 
 /** Paying is offered only while nothing has reached the provider for this booking. */

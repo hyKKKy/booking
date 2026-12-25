@@ -3959,6 +3959,7 @@ export interface components {
             address: string;
             city: string;
             description?: null | string;
+            timeZoneId?: null | string;
         };
         CreateInvitationDto: {
             email: string;
@@ -4015,6 +4016,7 @@ export interface components {
             address: string;
             city: string;
             description?: null | string;
+            timeZoneId?: string;
             status?: components["schemas"]["HotelStatus"];
         };
         HotelPhotoDto: {
@@ -4205,6 +4207,7 @@ export interface components {
             address: string;
             city: string;
             description?: null | string;
+            timeZoneId?: null | string;
         };
         UpdateRoomDto: {
             number: string;

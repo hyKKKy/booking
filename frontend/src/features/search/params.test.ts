@@ -21,7 +21,7 @@ describe('parseSearch', () => {
   it.each([
     [{ ...valid, city: 'L' }, 'city'],
     [{ ...valid, guests: '11' }, 'guests'],
-    [{ ...valid, checkIn: '2030-04-30' }, 'dates'],
+    [{ ...valid, checkIn: '2030-04-29' }, 'dates'],
     [{ ...valid, checkOut: '2030-05-01' }, 'dates'],
     [{ ...valid, checkOut: '2030-06-01' }, 'dates'],
     [{ ...valid, checkOut: 'soon' }, 'dates'],
