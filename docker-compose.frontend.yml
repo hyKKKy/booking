@@ -1,0 +1,29 @@
+# Web application (Next.js) of Booking Platform. Independent of the backend stack: it only needs an API
+# to talk to, at API_BASE_URL.
+#
+#   docker compose -f docker-compose.frontend.yml up -d --build
+#
+# With the API container from docker-compose.yml (same network "booking-net") the default API_BASE_URL works.
+# For an API elsewhere, set API_BASE_URL in .env, e.g. http://host.docker.internal:5183 for `dotnet run`.
+
+services:
+  web:
+    build:
+      context: frontend
+    restart: unless-stopped
+    environment:
+      # Read by the Next.js server only, never by the browser.
+      API_BASE_URL: ${API_BASE_URL:-http://api:8080}
+      PAYMENTS_TEST_MODE: ${PAYMENTS_TEST_MODE:-true}
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-0}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3100}:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - booking-net
+
+networks:
+  # Created by docker-compose.yml. Without it, run: docker network create booking-net
+  booking-net:
+    external: true

@@ -1,6 +1,10 @@
-# Local infrastructure for Booking Platform.
-# The backend connects to this PostgreSQL instance; see README.md for the connection string.
-# Start the database, the mail catcher and the file storage: docker compose up -d db mailpit storage
+# Backend stack of Booking Platform: PostgreSQL, mail catcher, photo storage and (optionally) the API.
+# The web application lives in its own file, docker-compose.frontend.yml, and starts independently.
+#
+#   docker compose up -d db mailpit storage      infrastructure only (run the API with `dotnet run`)
+#   docker compose --profile api up -d --build    infrastructure + the API in a container
+#
+# Both stacks share the network "booking-net", created here.
 
 services:
   db:
@@ -43,8 +47,36 @@ services:
     volumes:
       - storage-data:/data
 
-  # api:
-  #   Will be added together with a Dockerfile in infrastructure/docker/.
+  # The API. Behind a profile so that `docker compose up -d db mailpit storage` keeps working without a JWT key.
+  # Needs JWT_KEY in .env (at least 32 random characters). Runs the development configuration, for local use only.
+  api:
+    profiles: ["api"]
+    build:
+      context: backend
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env to run the api container}
+      Database__MigrateOnStartup: "true"
+      Email__Host: mailpit
+      Email__WebBaseUrl: http://localhost:${WEB_PORT:-3100}
+      Storage__ServiceUrl: http://storage:8333
+    ports:
+      - "127.0.0.1:${API_PORT:-5183}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      storage:
+        condition: service_started
+    networks:
+      - default
+
+networks:
+  default:
+    name: booking-net
 
 volumes:
   db-data:
