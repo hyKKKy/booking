@@ -16,6 +16,7 @@ Requests are limited per minute (fixed window). Over the limit the API answers `
 | booking, writes | create, pay, cancel, confirm, check-in, check-out | signed-in user (IP address if not signed in) | 10 / min |
 | booking, reads | `GET /api/bookings/my`, `GET /api/bookings/{id}`, its payment | signed-in user (IP address if not signed in) | 60 / min |
 | partner writes | changes to hotels, room types, rooms, prices, members and invitations; previewing and accepting an invitation | signed-in user | 30 / min |
+| webhook | `POST /api/payments/webhooks/{provider}` | client IP address | 600 / min |
 | email | `POST /api/auth/email-confirmation`, `POST /api/auth/forgot-password` | signed-in user (IP address if not signed in) | 3 / min |
 
 The limits come from the `RateLimiting` configuration section (`AuthPerMinute`, `SessionPerMinute`, `SearchPerMinute`,
@@ -45,6 +46,8 @@ The search endpoint is not paginated; it returns at most 100 results.
 | `POST /api/auth/logout-all` | signed-in user | `204` | `401` |
 | `GET /api/auth/me` | signed-in user | `200` + user, with `emailConfirmed` | `401`, `404` user no longer exists |
 | `POST /api/auth/email-confirmation` | signed-in user | `204`, a new link is emailed (nothing if already confirmed) | `401`, `409` 5 links already sent to the address today |
+| `GET /api/audit` | admin; query `hotelId`, `actorUserId`, `action`, `from`, `to`, paging | `200` + entries, newest first, `X-Total-Count` | `401`, `403` |
+| `GET /api/hotels/{hotelId}/audit` | an owner of the hotel, or an admin; same filters (the route decides the hotel) | `200` + entries | `401`, `403` manager, `404` not a member |
 | `POST /api/auth/forgot-password` | anyone, `{ "email" }` | `204` for every address, registered or not; a link is emailed to a registered one | `400` missing or oversized value |
 | `POST /api/auth/reset-password` | anyone with the emailed link, `{ "token", "newPassword" }` | `204`; the link works once, for 1 hour | `400` wrong, used or expired link, or a password that breaks the rules |
 | `POST /api/auth/change-password` | signed-in user, `{ "currentPassword", "newPassword" }` | `200` + new tokens (every session is ended, a new one starts) | `400` wrong current password or invalid new one, `401` |

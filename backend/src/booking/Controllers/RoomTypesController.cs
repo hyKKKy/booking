@@ -1,11 +1,14 @@
-﻿using booking.Common;
+using booking.Common;
 using booking.Data;
 using Microsoft.AspNetCore.Mvc;
 using booking.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using booking.DTOs.RoomTypes;
+using booking.Entities.Enums;
 using booking.Infrastructure;
+using booking.Services.Audit;
+using booking.Services.Properties;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace booking.Controllers
@@ -16,10 +19,12 @@ namespace booking.Controllers
     {
 
         private readonly AppDbContext _context;
+        private readonly IAuditLog _audit;
 
-        public RoomTypesController(AppDbContext context)
+        public RoomTypesController(AppDbContext context, IAuditLog audit)
         {
             _context = context;
+            _audit = audit;
         }
 
         private static RoomTypeDto ToDto(RoomType roomType)
@@ -99,6 +104,14 @@ namespace booking.Controllers
                 return NotFound($"Hotel with ID {dto.HotelId} not found.");
             }
 
+            // The hotel's row is locked, so parallel requests cannot pass the limit together.
+            await using var transaction = await _context.LockTeamAsync(dto.HotelId, cancellationToken);
+            if (await _context.RoomTypes.CountAsync(rt => rt.HotelId == dto.HotelId, cancellationToken)
+                >= RoomTypeLimits.PerHotelMax)
+            {
+                return Conflict($"A hotel can have at most {RoomTypeLimits.PerHotelMax} room types.");
+            }
+
             bool isDuplicateName = await _context.RoomTypes
                 .AnyAsync(rt => rt.HotelId == dto.HotelId && rt.Name == dto.Name);
             if (isDuplicateName)
@@ -114,6 +127,7 @@ namespace booking.Controllers
                 HotelId = dto.HotelId
             };
             _context.RoomTypes.Add(roomType);
+            _audit.Record(actor.UserId, AuditActions.RoomTypeCreated, AuditTargets.RoomType, roomType.Id, dto.HotelId);
 
             try
             {
@@ -123,6 +137,8 @@ namespace booking.Controllers
             {
                 return Conflict($"A room type with the name '{dto.Name}' already exists for this hotel.");
             }
+
+            await transaction.CommitAsync(cancellationToken);
             var roomTypeDto = ToDto(roomType);
             return CreatedAtAction(nameof(GetRoomType), new { id = roomType.Id }, roomTypeDto);
         }
@@ -149,10 +165,39 @@ namespace booking.Controllers
             {
                 return Conflict($"A room type with the name '{dto.Name}' already exists for this hotel.");
             }
+            var changed = new List<string>();
+            if (roomType.Name != dto.Name) changed.Add("name");
+            if (roomType.Capacity != dto.Capacity) changed.Add("capacity");
+            if (roomType.BasePrice != dto.BasePrice) changed.Add("base_price");
+            if (roomType.Description != dto.Description) changed.Add("description");
+            // Its name and description are shown to the public, so a partner changing them sends the hotel back to review.
+            bool returned = false;
+            if (!actor.IsAdmin && (changed.Contains("name") || changed.Contains("description")))
+            {
+                var hotel = await _context.Hotels.FindAsync([roomType.HotelId], cancellationToken);
+                if (hotel != null)
+                {
+                    returned = hotel.Status == HotelStatus.Active;
+                    hotel.ReturnToReview();
+                }
+            }
+
             roomType.Name = dto.Name;
             roomType.Capacity = dto.Capacity;
             roomType.BasePrice = dto.BasePrice;
             roomType.Description = dto.Description;
+            if (changed.Count > 0)
+            {
+                _audit.Record(
+                    actor.UserId, AuditActions.RoomTypeUpdated, AuditTargets.RoomType, roomType.Id, roomType.HotelId,
+                    string.Join(",", changed));
+            }
+
+            if (returned)
+            {
+                _audit.Record(
+                    actor.UserId, AuditActions.HotelReturnedToReview, AuditTargets.Hotel, roomType.HotelId, roomType.HotelId);
+            }
 
             try
             {

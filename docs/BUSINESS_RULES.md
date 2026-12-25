@@ -31,6 +31,7 @@
 
 - A stay is the half-open interval `[CheckIn, CheckOut)`: the check-out day is not a night.
 - `CheckOut` is after `CheckIn`; a stay is at most 30 nights.
+- A hotel has at most 50 room types and 500 rooms. A partner changing a hotel's name, address, city or description, or a room type's name or description, sends an approved hotel back to review; an admin's change does not.
 - `CheckIn` cannot be in the past. "Today" is the UTC date (property time zones are planned).
 
 ## Price

@@ -2,6 +2,7 @@ using booking.Common;
 using booking.Data;
 using booking.DTOs.Members;
 using booking.Entities.Enums;
+using booking.Services.Audit;
 using Microsoft.EntityFrameworkCore;
 
 namespace booking.Services.Properties
@@ -9,10 +10,12 @@ namespace booking.Services.Properties
     public class MemberService : IMemberService
     {
         private readonly AppDbContext _context;
+        private readonly IAuditLog _audit;
 
-        public MemberService(AppDbContext context)
+        public MemberService(AppDbContext context, IAuditLog audit)
         {
             _context = context;
+            _audit = audit;
         }
 
         public async Task<Result<IReadOnlyList<MemberDto>>> GetAsync(
@@ -59,6 +62,7 @@ namespace booking.Services.Properties
             }
 
             _context.HotelMembers.Remove(member);
+            _audit.Record(actor.UserId, AuditActions.MemberRemoved, AuditTargets.User, userId, hotelId, member.Role.ToString());
             await _context.SaveChangesAsync(cancellationToken);
             // Otherwise someone removed could come back through an invitation they sent or received.
             var email = member.User.Email;

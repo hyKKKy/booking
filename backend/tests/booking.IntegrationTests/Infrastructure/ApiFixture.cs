@@ -196,6 +196,7 @@ namespace booking.IntegrationTests.Infrastructure
                 builder.UseSetting("RateLimiting:PartnerWritePerMinute", "100000");
                 builder.UseSetting("RateLimiting:EmailPerMinute", "100000");
                 builder.UseSetting("RateLimiting:MediaPerMinute", "100000");
+                builder.UseSetting("RateLimiting:WebhookPerMinute", "100000");
 
                 builder.ConfigureServices(services =>
                 {

@@ -4,6 +4,7 @@ using booking.Domain;
 using booking.DTOs.Rooms;
 using booking.Entities;
 using booking.Entities.Enums;
+using booking.Services.Audit;
 using booking.Services.Inventory;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,9 +17,11 @@ namespace booking.Services.Rooms
         private readonly AppDbContext _context;
         private readonly IInventoryService _inventory;
         private readonly TimeProvider _timeProvider;
+        private readonly IAuditLog _audit;
 
-        public RoomService(AppDbContext context, IInventoryService inventory, TimeProvider timeProvider)
+        public RoomService(AppDbContext context, IInventoryService inventory, TimeProvider timeProvider, IAuditLog audit)
         {
+            _audit = audit;
             _context = context;
             _inventory = inventory;
             _timeProvider = timeProvider;
@@ -34,7 +37,18 @@ namespace booking.Services.Rooms
             }
 
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            // The hotel first, then the room type, in this order everywhere, so the count below cannot be passed
+            // by parallel requests.
+            await _context.Database.ExecuteSqlAsync(
+                $"""SELECT 1 FROM "Hotels" WHERE "Id" = {roomType.HotelId} FOR NO KEY UPDATE""", cancellationToken);
             await _inventory.LockRoomTypeForRoomChangeAsync(roomType.Id, cancellationToken);
+
+            if (await _context.Rooms.CountAsync(r => r.RoomType.HotelId == roomType.HotelId, cancellationToken)
+                >= RoomLimits.PerHotelMax)
+            {
+                return Result<RoomDto>.Failure(
+                    ErrorType.Conflict, $"A hotel can have at most {RoomLimits.PerHotelMax} rooms.");
+            }
 
             bool roomExists = await _context.Rooms
                 .AnyAsync(r => r.Number == dto.Number && r.RoomType.HotelId == roomType.HotelId, cancellationToken);
@@ -45,6 +59,7 @@ namespace booking.Services.Rooms
 
             var room = new Room { Number = dto.Number, RoomTypeId = dto.RoomTypeId };
             _context.Rooms.Add(room);
+            _audit.Record(actor.UserId, AuditActions.RoomCreated, AuditTargets.Room, room.Id, roomType.HotelId);
             await _context.SaveChangesAsync(cancellationToken);
             // Adding a room only raises the totals, so a failure means the counters are already wrong.
             // The failed statement aborts the transaction: reporting success would report a lost room.
@@ -121,6 +136,8 @@ namespace booking.Services.Rooms
 
             room.Number = dto.Number;
             room.RoomTypeId = target.Id;
+            _audit.Record(
+                actor.UserId, AuditActions.RoomUpdated, AuditTargets.Room, room.Id, target.HotelId, moves ? "type changed" : null);
             await _context.SaveChangesAsync(cancellationToken);
 
             if (moves)

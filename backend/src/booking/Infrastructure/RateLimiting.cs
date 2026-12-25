@@ -41,6 +41,11 @@ namespace booking.Infrastructure
         // Photo files. One page shows many of them.
         [Range(1, 1_000_000)]
         public int MediaPerMinute { get; set; } = 600;
+
+        // Calls from the payment provider. Generous, because its servers share a few addresses and a refused
+        // delivery is retried later; this only stops someone hammering the signature check.
+        [Range(1, 1_000_000)]
+        public int WebhookPerMinute { get; set; } = 600;
     }
 
     public static class RateLimitPolicies
@@ -53,6 +58,7 @@ namespace booking.Infrastructure
         public const string PartnerWrite = "partner-write";
         public const string Email = "email";
         public const string Media = "media";
+        public const string Webhook = "webhook";
     }
 
     public static class RateLimitingExtensions
@@ -96,6 +102,9 @@ namespace booking.Infrastructure
 
                 options.AddPolicy(RateLimitPolicies.Media, context =>
                     FixedWindow($"media:{ClientKey(context)}", Limits(context).MediaPerMinute));
+
+                options.AddPolicy(RateLimitPolicies.Webhook, context =>
+                    FixedWindow($"webhook:{ClientKey(context)}", Limits(context).WebhookPerMinute));
 
                 options.OnRejected = async (context, cancellationToken) =>
                 {

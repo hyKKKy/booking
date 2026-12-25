@@ -1,4 +1,4 @@
-﻿using booking.Common;
+using booking.Common;
 using booking.Data;
 using Microsoft.AspNetCore.Mvc;
 using booking.Entities;
@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using booking.DTOs.Hotels;
 using booking.Entities.Enums;
 using booking.Infrastructure;
+using booking.Services.Audit;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace booking.Controllers
@@ -16,10 +17,12 @@ namespace booking.Controllers
     public class HotelsController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IAuditLog _audit;
 
-        public HotelsController(AppDbContext context)
+        public HotelsController(AppDbContext context, IAuditLog audit)
         {
             _context = context;
+            _audit = audit;
         }
 
         private static HotelDto ToDto(Hotel hotel)
@@ -87,6 +90,7 @@ namespace booking.Controllers
                 _context.HotelMembers.Add(new HotelMember { Hotel = hotel, UserId = actor.UserId, Role = MemberRole.Owner });
             }
 
+            _audit.Record(actor.UserId, AuditActions.HotelCreated, AuditTargets.Hotel, hotel.Id, hotel.Id);
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
 
@@ -171,9 +175,17 @@ namespace booking.Controllers
             {
                 return NotFound();
             }
-            // The name and place are what the public trusts after the review.
-            if (!actor.IsAdmin && (hotel.Name != dto.Name || hotel.Address != dto.Address || hotel.City != dto.City))
+            // What the public reads after the review: name, place and description. A partner changing any of it
+            // sends the hotel back to review; an admin's change is the review.
+            var changed = new List<string>();
+            if (hotel.Name != dto.Name) changed.Add("name");
+            if (hotel.Address != dto.Address) changed.Add("address");
+            if (hotel.City != dto.City) changed.Add("city");
+            if (hotel.Description != dto.Description) changed.Add("description");
+            bool returned = false;
+            if (!actor.IsAdmin && changed.Count > 0)
             {
+                returned = hotel.Status == HotelStatus.Active;
                 hotel.ReturnToReview();
             }
 
@@ -181,6 +193,18 @@ namespace booking.Controllers
             hotel.Address = dto.Address;
             hotel.City = dto.City;
             hotel.Description = dto.Description;
+            if (changed.Count > 0)
+            {
+                // Field names only: what was typed may be personal.
+                _audit.Record(
+                    actor.UserId, AuditActions.HotelUpdated, AuditTargets.Hotel, hotel.Id, hotel.Id, string.Join(",", changed));
+            }
+
+            if (returned)
+            {
+                _audit.Record(actor.UserId, AuditActions.HotelReturnedToReview, AuditTargets.Hotel, hotel.Id, hotel.Id);
+            }
+
             await _context.SaveChangesAsync();
             return NoContent();
         }
@@ -188,16 +212,22 @@ namespace booking.Controllers
         [HttpPost("{id:guid}/approve")]
         [Authorize(Roles = "Admin")]
         public Task<IActionResult> Approve(Guid id, CancellationToken cancellationToken) =>
-            ModerateAsync(id, hotel => hotel.Approve(), cancellationToken);
+            ModerateAsync(id, AuditActions.HotelApproved, hotel => hotel.Approve(), cancellationToken);
 
         [HttpPost("{id:guid}/suspend")]
         [Authorize(Roles = "Admin")]
         public Task<IActionResult> Suspend(Guid id, CancellationToken cancellationToken) =>
-            ModerateAsync(id, hotel => hotel.Suspend(), cancellationToken);
+            ModerateAsync(id, AuditActions.HotelSuspended, hotel => hotel.Suspend(), cancellationToken);
 
         private async Task<IActionResult> ModerateAsync(
-            Guid id, Func<Hotel, Result> decide, CancellationToken cancellationToken)
+            Guid id, string action, Func<Hotel, Result> decide, CancellationToken cancellationToken)
         {
+            var actor = this.GetActor();
+            if (actor == null)
+            {
+                return Unauthorized();
+            }
+
             var hotel = await _context.Hotels.FindAsync([id], cancellationToken);
             if (hotel == null)
             {
@@ -210,6 +240,7 @@ namespace booking.Controllers
                 return this.ToProblem(decided.Error!);
             }
 
+            _audit.Record(actor.UserId, action, AuditTargets.Hotel, hotel.Id, hotel.Id);
             await _context.SaveChangesAsync(cancellationToken);
             return NoContent();
         }
