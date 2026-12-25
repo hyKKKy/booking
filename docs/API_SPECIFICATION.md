@@ -50,6 +50,10 @@ The search endpoint is not paginated; it returns at most 100 results.
 | `GET /api/bookings/{id}/review` | the guest | `200` + review | `401`, `404` none, or not the caller's booking |
 | `GET /api/hotels/{hotelId}/reviews`, `.../reviews/summary` | anyone for a public hotel; its team and admins otherwise | `200` + visible reviews (newest first, first name only, `X-Total-Count`) / `{ count, average }` | `404` |
 | `POST /api/reviews/{id}/hide`, `/restore` | admin | `204` | `401`, `403`, `404`, `409` already in that state |
+| `GET /api/favorites` | signed-in user | `200` + saved hotels that are still public, newest first, `X-Total-Count` | `401` |
+| `GET /api/favorites/{hotelId}` | signed-in user | `204` if saved | `401`, `404` not saved |
+| `PUT /api/favorites/{hotelId}` | signed-in user | `204` (also if already saved) | `401`, `404` hotel missing or not public, `409` 200 saved already |
+| `DELETE /api/favorites/{hotelId}` | signed-in user | `204` (also if not saved) | `401` |
 | `GET /api/audit` | admin; query `hotelId`, `actorUserId`, `action`, `from`, `to`, paging | `200` + entries, newest first, `X-Total-Count` | `401`, `403` |
 | `GET /api/hotels/{hotelId}/audit` | an owner of the hotel, or an admin; same filters (the route decides the hotel) | `200` + entries | `401`, `403` manager, `404` not a member |
 | `POST /api/auth/forgot-password` | anyone, `{ "email" }` | `204` for every address, registered or not; a link is emailed to a registered one | `400` missing or oversized value |

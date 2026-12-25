@@ -30,6 +30,7 @@ namespace booking.Data
         public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
         public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
         public DbSet<Review> Reviews => Set<Review>();
+        public DbSet<Favorite> Favorites => Set<Favorite>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -94,6 +95,14 @@ namespace booking.Data
                     .WithOne()
                     .HasForeignKey<EmailConfirmation>(c => c.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<Favorite>(favorite =>
+            {
+                favorite.HasKey(f => new { f.UserId, f.HotelId });
+                // The list of one user, newest first.
+                favorite.HasIndex(f => new { f.UserId, f.CreatedAt });
+                favorite.HasOne<User>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
+                favorite.HasOne<Hotel>().WithMany().HasForeignKey(f => f.HotelId).OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<Review>(review =>
             {

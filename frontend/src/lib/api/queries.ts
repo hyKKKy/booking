@@ -146,6 +146,27 @@ export async function getHotelPhotos(hotelId: string): Promise<Photo[]> {
   return (unwrap(result) ?? []).map(toPhoto);
 }
 
+/** Saved properties of the signed-in guest, newest first. Suspended ones are left out by the API. */
+export async function getFavorites(page: number, pageSize: number) {
+  const api = await apiClient();
+  const result = await api.GET('/api/favorites', { params: { query: { Page: page, PageSize: pageSize } } });
+  const items: Hotel[] = (unwrap(result) ?? []).map((dto) => ({
+    id: dto.id!,
+    name: dto.name!,
+    city: dto.city!,
+    address: dto.address!,
+    description: dto.description ?? null,
+  }));
+  return { items, totalCount: Number(result.response.headers.get('X-Total-Count') ?? items.length) };
+}
+
+/** Whether the signed-in guest has saved the hotel. False when nobody is signed in. */
+export async function isFavorite(hotelId: string): Promise<boolean> {
+  const api = await apiClient();
+  const { response } = await api.GET('/api/favorites/{hotelId}', { params: { path: { hotelId } } });
+  return response.status === 204;
+}
+
 export type Review = { id: string; rating: number; comment: string | null; createdAt: string; authorName: string };
 export type ReviewSummary = { count: number; average: number | null };
 

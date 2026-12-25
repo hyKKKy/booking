@@ -8,6 +8,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Notice } from '@/components/ui/notice';
 import { SectionHeading } from '@/components/ui/section-heading';
+import { FavoriteButton } from '@/features/favorites/favorite-button';
 import { RatingLine, ReviewList } from '@/features/reviews/review-list';
 import { first, parseStay, stayQuery, type SearchParams, type Stay } from '@/features/search/params';
 import { SearchForm } from '@/features/search/search-form';
@@ -19,9 +20,11 @@ import {
   getHotelReviews,
   getHotelRoomTypes,
   getReviewSummary,
+  isFavorite,
   searchRooms, type Hotel,
   type RoomOffer,
 } from '@/lib/api/queries';
+import { isSignedIn } from '@/lib/auth/session';
 import { nightsBetween, toUtcDate } from '@/lib/dates';
 import { isGuid } from '@/lib/guid';
 import { moneyFormat } from '@/lib/money';
@@ -56,12 +59,14 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   if (!hotel) notFound();
 
   const stay = parseStay(query);
-  const [roomTypes, availability, photos, reviewSummary, reviews] = await Promise.all([
+  const signedIn = await isSignedIn();
+  const [roomTypes, availability, photos, reviewSummary, reviews, saved] = await Promise.all([
     getHotelRoomTypes(id),
     stay ? loadOffers(hotel, stay) : null,
     getHotelPhotos(id),
     getReviewSummary(id),
     getHotelReviews(id, 1, REVIEWS_SHOWN),
+    signedIn ? isFavorite(id) : false,
   ]);
   // The hotel's team also gets the unapproved ones; this page shows what a guest sees.
   const gallery = photos.filter((photo) => photo.status === 'Approved');
@@ -94,6 +99,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
           {hotel.address}, {hotel.city}
         </p>
         {reviewSummary && <RatingLine summary={reviewSummary} />}
+        {signedIn && <FavoriteButton hotelId={hotel.id} saved={saved} />}
       </header>
 
       {gallery.length > 0 && (

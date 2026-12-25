@@ -258,6 +258,26 @@ namespace booking.Migrations
                     b.ToTable("EmailMessages");
                 });
 
+            modelBuilder.Entity("booking.Entities.Favorite", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HotelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "HotelId");
+
+                    b.HasIndex("HotelId");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("Favorites");
+                });
+
             modelBuilder.Entity("booking.Entities.Hotel", b =>
                 {
                     b.Property<Guid>("Id")
@@ -840,6 +860,21 @@ namespace booking.Migrations
                     b.HasOne("booking.Entities.User", null)
                         .WithOne()
                         .HasForeignKey("booking.Entities.EmailConfirmation", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("booking.Entities.Favorite", b =>
+                {
+                    b.HasOne("booking.Entities.Hotel", null)
+                        .WithMany()
+                        .HasForeignKey("HotelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("booking.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

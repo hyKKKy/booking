@@ -24,6 +24,7 @@
 - Team invitations the person accepts; client addresses from trusted proxies for rate limits
 - Email confirmation; an email queue sent over SMTP; invitations by email
 - Hotel photos: S3-compatible storage, re-encoded uploads, per-photo moderation
+- Saved properties (favorites)
 - Guest reviews after check-out, with an average on the property page and admin hiding
 - Audit trail of changes, per-hotel and admin views; limits on room types and rooms; webhook rate limit; re-review on description edits
 - Password reset by email link and password change; sessions end on both
