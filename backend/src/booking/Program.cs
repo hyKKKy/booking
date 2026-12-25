@@ -120,6 +120,12 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 
 var app = builder.Build();
 
+// Fails at start, not on the first request that needs a token. HS256 needs a key of at least 256 bits.
+if (Encoding.UTF8.GetByteCount(app.Configuration["Jwt:Key"] ?? "") < 32)
+{
+    throw new InvalidOperationException("Jwt:Key is missing or shorter than 32 bytes.");
+}
+
 // Opt-in: applies pending EF migrations before the first request. Meant for the local Docker setup,
 // where nothing else runs "dotnet ef database update". Off by default.
 if (builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
