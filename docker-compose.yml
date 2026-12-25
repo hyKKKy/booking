@@ -57,7 +57,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
-      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env to run the api container}
+      Jwt__Key: ${JWT_KEY:-}
       Database__MigrateOnStartup: "true"
       Email__Host: mailpit
       Email__WebBaseUrl: http://localhost:${WEB_PORT:-3100}
