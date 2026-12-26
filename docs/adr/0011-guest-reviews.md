@@ -15,4 +15,5 @@ Status: accepted.
 
 ## Consequences
 - No editing, deleting or replying yet.
-- Search results do not show ratings yet.
+- Search results show the average and count of visible reviews, computed with one grouped query. Sorting by
+  rating happens in the web app, so it orders only the 100 cheapest results the API returns.

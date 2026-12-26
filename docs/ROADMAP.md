@@ -30,6 +30,7 @@
 - Password reset by email link and password change; sessions end on both
 - Docker: separate images and compose files for the backend and the web application
 - Hotel time zones: "today" is the date at the hotel
+- Ratings in search results, with sorting by rating
 
 ## Next
 
