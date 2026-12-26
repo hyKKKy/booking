@@ -25,6 +25,19 @@ describe('search results view', () => {
     expect(offers[0].totalPrice).toBe(100);
   });
 
+  it('puts the best rated first, then the more reviewed, and the unrated last', () => {
+    const rated = [
+      { totalPrice: 100, averageRating: null, reviewCount: 0 },
+      { totalPrice: 200, averageRating: 4.5, reviewCount: 2 },
+      { totalPrice: 300, averageRating: 4.5, reviewCount: 9 },
+      { totalPrice: 400, averageRating: 5, reviewCount: 1 },
+    ];
+
+    const view = applyView(rated, parseView({ sort: 'rating_desc' }));
+
+    expect(view.items.map((offer) => offer.totalPrice)).toEqual([400, 300, 200, 100]);
+  });
+
   it('ignores broken values in the URL', () => {
     expect(parseView({ min: 'abc', max: '', sort: 'x', page: '-1' })).toEqual({
       min: undefined,

@@ -15,6 +15,7 @@
   "sort": "Сортувати",
   "sortPriceAsc": "Спершу дешевші",
   "sortPriceDesc": "Спершу дорожчі",
+  "sortRatingDesc": "Спершу з вищою оцінкою",
   "capacity": "До {count, plural, one {# гостя} few {# гостей} many {# гостей} other {# гостя}}",
   "left": "{count, plural, one {Залишився # номер} few {Вільно # номери} many {Вільно # номерів} other {Вільно # номера}}",
   "view": "Переглянути",

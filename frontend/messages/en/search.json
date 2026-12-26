@@ -15,6 +15,7 @@
   "sort": "Sort by",
   "sortPriceAsc": "Cheapest first",
   "sortPriceDesc": "Most expensive first",
+  "sortRatingDesc": "Best rated first",
   "capacity": "Up to {count, plural, one {# guest} other {# guests}}",
   "left": "{count, plural, one {Only # room left} other {# rooms available}}",
   "view": "View",

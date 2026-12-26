@@ -12,6 +12,7 @@ import { stayQuery, type Stay } from './params';
 export function ResultCard({ offer, stay, position }: { offer: RoomOffer; stay: Stay; position: number }) {
   const t = useTranslations('search');
   const common = useTranslations('common');
+  const reviews = useTranslations('reviews');
   const format = useFormatter();
 
   return (
@@ -32,6 +33,14 @@ export function ResultCard({ offer, stay, position }: { offer: RoomOffer; stay: 
           {String(position).padStart(2, '0')} · {offer.address}
         </p>
         <h2 className="text-2xl break-words">{offer.hotelName}</h2>
+        {offer.averageRating !== null && (
+          <p className="text-sm">
+            <strong className="font-display text-lg">
+              {format.number(offer.averageRating, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            </strong>
+            <span className="text-muted"> / 5 · {reviews('count', { count: offer.reviewCount })}</span>
+          </p>
+        )}
         <p className="text-sm">
           {offer.roomTypeName} · {t('capacity', { count: offer.capacity })}
         </p>

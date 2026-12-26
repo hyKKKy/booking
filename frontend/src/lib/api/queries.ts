@@ -29,6 +29,8 @@ export type RoomOffer = {
   totalPrice: number;
   nights: Night[];
   coverPhotoId: string | null;
+  reviewCount: number;
+  averageRating: number | null;
 };
 export type Hotel = { id: string; name: string; city: string; address: string; description: string | null; timeZoneId: string };
 export type RoomType = {
@@ -65,6 +67,8 @@ function toOffer(dto: Schemas['RoomTypeSearchResultDto']): RoomOffer {
     totalPrice: Number(dto.totalPrice),
     nights: dto.nights.map((night) => ({ date: night.date!, price: Number(night.price) })),
     coverPhotoId: dto.coverPhotoId ?? null,
+    reviewCount: Number(dto.reviewCount),
+    averageRating: dto.averageRating == null ? null : Number(dto.averageRating),
   };
 }
 
