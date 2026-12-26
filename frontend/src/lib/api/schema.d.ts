@@ -4180,6 +4180,10 @@ export interface components {
             /** Format: uuid */
             coverPhotoId?: null | string;
             /** Format: int32 */
+            reviewCount?: number | string;
+            /** Format: double */
+            averageRating?: null | number | string;
+            /** Format: int32 */
             availableRooms?: number | string;
             /** Format: double */
             totalPrice?: number | string;

@@ -82,7 +82,8 @@ the password hash.
 `GET /api/search/room-types?city=Lviv&checkIn=2030-05-01&checkOut=2030-05-04&guests=2`
 
 Public. The city is trimmed and matched ignoring case. Returns the room types in that city that fit the guests and have a free room on every night
-of the stay, cheapest first, at most 100. `400` for a missing or invalid parameter (city 2-100
+of the stay, cheapest first, at most 100. Each has `reviewCount` and `averageRating` (one decimal, `null` without
+reviews) of its hotel. `400` for a missing or invalid parameter (city 2-100
 characters, guests 1-10, stay rules from [business rules](BUSINESS_RULES.md)). Binding errors come
 as `ValidationProblemDetails` (with `errors`), stay rule errors as `ProblemDetails` (with `detail`).
 

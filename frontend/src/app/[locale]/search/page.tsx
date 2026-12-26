@@ -91,6 +91,7 @@ async function Results({ search, offers, view }: { search: Search; offers: RoomO
             <select name="sort" defaultValue={view.sort} className="border border-ink bg-paper px-3 py-2.5 text-sm">
               <option value="price_asc">{t('sortPriceAsc')}</option>
               <option value="price_desc">{t('sortPriceDesc')}</option>
+              <option value="rating_desc">{t('sortRatingDesc')}</option>
             </select>
           </label>
           <Button type="submit" variant="secondary">

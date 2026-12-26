@@ -1,5 +1,6 @@
 using booking.Common;
 using booking.Data;
+using booking.Domain;
 using booking.DTOs.Reviews;
 using booking.Entities;
 using booking.Entities.Enums;
@@ -104,7 +105,7 @@ namespace booking.Services.Reviews
             return Result<ReviewSummaryDto>.Success(new ReviewSummaryDto
             {
                 Count = count,
-                Average = average is null ? null : decimal.Round((decimal)average.Value, 1)
+                Average = RatingRules.Average(average)
             });
         }
 

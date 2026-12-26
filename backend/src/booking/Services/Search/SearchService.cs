@@ -42,7 +42,7 @@ namespace booking.Services.Search
             // Invariant on this side, so the match does not depend on the server's culture.
             var cityLower = city.ToLowerInvariant();
 
-            // Four queries for any number of results: candidates, free rooms, prices and cover photos.
+            // Five queries for any number of results: candidates, free rooms, prices, cover photos and ratings.
             var candidates = await _context.RoomTypes
                 .Where(rt => rt.Hotel.Status == HotelStatus.Active
                     && rt.Hotel.City.ToLower() == cityLower && rt.Capacity >= query.Guests && rt.Rooms.Any())
@@ -89,6 +89,12 @@ namespace booking.Services.Search
                 .GroupBy(p => p.HotelId)
                 .ToDictionary(g => g.Key, g => g.First().Id);
 
+            var ratings = await _context.Reviews
+                .Where(r => hotelIds.Contains(r.HotelId) && !r.Hidden)
+                .GroupBy(r => r.HotelId)
+                .Select(g => new { HotelId = g.Key, Count = g.Count(), Mean = g.Average(r => (double)r.Rating) })
+                .ToDictionaryAsync(r => r.HotelId, cancellationToken);
+
             var results = new List<RoomTypeSearchResultDto>();
             foreach (var candidate in candidates)
             {
@@ -103,6 +109,7 @@ namespace booking.Services.Search
                     overridesByType.GetValueOrDefault(candidate.Id) ?? new Dictionary<DateOnly, decimal>();
                 var nights = PriceCalculator.Nightly(candidate.BasePrice, overrides, query.CheckIn, query.CheckOut);
 
+                var rating = ratings.GetValueOrDefault(candidate.HotelId);
                 results.Add(new RoomTypeSearchResultDto
                 {
                     RoomTypeId = candidate.Id,
@@ -114,6 +121,8 @@ namespace booking.Services.Search
                     City = candidate.City,
                     Address = candidate.Address,
                     CoverPhotoId = covers.TryGetValue(candidate.HotelId, out var coverId) ? coverId : null,
+                    ReviewCount = rating?.Count ?? 0,
+                    AverageRating = RatingRules.Average(rating?.Mean),
                     AvailableRooms = available,
                     TotalPrice = nights.Sum(n => n.Price),
                     Nights = nights.Select(n => new NightPriceDto { Date = n.Date, Price = n.Price }).ToList()
