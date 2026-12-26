@@ -33,6 +33,42 @@ namespace booking.IntegrationTests
             return hotelId;
         }
 
+        private async Task AddReviewAsync(RoomTypeSeed room, int rating, bool hidden = false)
+        {
+            var guest = await Data.AddUserAsync();
+            var booking = await Data.AddBookingAsync(guest, room.Id, Today.AddDays(-3), Today.AddDays(-2), Status.CheckedOut);
+            await Fixture.WithDbAsync(async context =>
+            {
+                context.Reviews.Add(new Entities.Review
+                {
+                    BookingId = booking.Id,
+                    HotelId = room.HotelId,
+                    UserId = guest.Id,
+                    Rating = rating,
+                    Hidden = hidden
+                });
+                await context.SaveChangesAsync(Ct);
+            });
+        }
+
+        [Fact]
+        public async Task Search_ShowsTheAverageOfVisibleReviews_AndNoneForAHotelWithoutThem()
+        {
+            var rated = await Data.AddRoomTypeAsync(hotelId: await AddHotelInAsync("Lviv", "Rated"));
+            var unrated = await Data.AddRoomTypeAsync(hotelId: await AddHotelInAsync("Lviv", "Unrated"));
+            await AddReviewAsync(rated, 5);
+            await AddReviewAsync(rated, 4);
+            await AddReviewAsync(rated, 4);
+            await AddReviewAsync(rated, 1, hidden: true);
+
+            var results = await ReadAsync(await SearchAsync("Lviv", Today.AddDays(10), Today.AddDays(11)));
+
+            var first = results.Single(r => r.RoomTypeId == rated.Id);
+            var second = results.Single(r => r.RoomTypeId == unrated.Id);
+            Assert.Equal((3, 4.3m), (first.ReviewCount, first.AverageRating));
+            Assert.Equal((0, (decimal?)null), (second.ReviewCount, second.AverageRating));
+        }
+
         [Fact]
         public async Task Search_Anonymous_ReturnsAvailableRoomTypeWithPerNightPrices()
         {
