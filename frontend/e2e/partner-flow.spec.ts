@@ -2,6 +2,8 @@ import { crc32, deflateSync } from 'node:zlib';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { pickDate } from './calendar';
+
 import { confirmEmail, emailedLink } from './mail';
 
 const admin = { email: process.env.E2E_ADMIN_EMAIL, password: process.env.E2E_ADMIN_PASSWORD };
@@ -62,8 +64,10 @@ test('a partner lists a property, an admin approves it and a guest stays there',
   // Tonight gets its own price.
   await partner.goto(`${property}/calendar`);
   const setPrice = partner.getByRole('region', { name: 'Set a price' });
-  await setPrice.getByLabel('First night').fill(isoDate(0));
-  await setPrice.getByLabel('Last night').fill(isoDate(0));
+  for (const field of ['First night', 'Last night']) {
+    await setPrice.getByRole('button', { name: field }).click();
+    await pickDate(partner, isoDate(0));
+  }
   await setPrice.getByLabel('Price per night').fill('2500,50');
   await setPrice.getByRole('button', { name: 'Set price' }).click();
   await expect(setPrice.getByRole('status')).toHaveText('Saved');

@@ -34,3 +34,15 @@ export function today(now: Date = new Date(), timeZone = 'UTC') {
 export function earliestToday(now: Date = new Date()) {
   return new Date(now.getTime() - DAY_MS / 2).toISOString().slice(0, 10);
 }
+
+// The calendar widget works with Date objects at local midnight. These two only carry the year, month and day
+// across, so the visitor's time zone never moves a date.
+export function toCalendarDate(date: string) {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+export function fromCalendarDate(date: Date) {
+  const two = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}

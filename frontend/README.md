@@ -11,6 +11,9 @@ Tailwind CSS v4, next-intl.
 - Accounts: sign-in, registration, email confirmation, password reset (`/forgot-password`, `/reset-password`) and password change (`/account/password`).
 - Admins (`/admin/moderation`): approving and suspending properties.
 
+Dates are picked in a calendar in the language of the site (`react-day-picker` in a native dialog), because a
+browser shows its own date inputs in its own language. Without JavaScript the forms use native date inputs.
+
 Planned: photos, stopping sales for a date, rate plans and payouts. The API does not have them yet.
 
 ## Running locally

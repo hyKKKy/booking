@@ -20,6 +20,7 @@
   "back": "Back to home",
   "notFound": "This page does not exist",
   "somethingWrong": "Something went wrong",
+  "datePicker": { "placeholder": "Choose a date", "close": "Close" },
   "nights": "{count, plural, one {# night} other {# nights}}",
   "guests": "{count, plural, one {# guest} other {# guests}}",
   "forStay": "for {count, plural, one {# night} other {# nights}}",
