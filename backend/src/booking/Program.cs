@@ -26,6 +26,9 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
         "ConnectionStrings:DefaultConnection is not set. Use user secrets or the ConnectionStrings__DefaultConnection environment variable.");
+// JSON bodies here are small. Photo uploads and the payment webhook set their own limit.
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = RequestLimits.BodyMaxBytes);
+
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
