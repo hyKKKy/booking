@@ -30,6 +30,17 @@ namespace booking.Services.Reviews
                 return Result<ReviewDto>.Failure(ErrorType.Conflict, "A stay can be reviewed after check-out.");
             }
 
+            // A rating orders the search results, so the hotel's own people, also former ones, cannot add to it.
+            bool isTeam = await context.HotelMembers
+                .AnyAsync(m => m.HotelId == booking.HotelId && m.UserId == userId, cancellationToken)
+                || await context.AuditEntries.AnyAsync(
+                    a => a.HotelId == booking.HotelId && a.Action == AuditActions.MemberRemoved && a.TargetId == userId,
+                    cancellationToken);
+            if (isTeam)
+            {
+                return Result<ReviewDto>.Failure(ErrorType.Forbidden, "A hotel's team cannot review their own hotel.");
+            }
+
             var comment = string.IsNullOrWhiteSpace(dto.Comment) ? null : dto.Comment;
             var review = new Review
             {

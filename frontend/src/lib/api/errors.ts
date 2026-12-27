@@ -31,6 +31,7 @@ export type ErrorKey =
   | 'alreadyReviewed'
   | 'favoritesFull'
   | 'cannotReview'
+  | 'ownHotelReview'
   | 'emailLimit'
   | 'invalidPhoto'
   | 'photoTooLarge'

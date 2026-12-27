@@ -29,7 +29,7 @@ export async function submitReview(_: ReviewState, formData: FormData): Promise<
     body: { ...body, comment: body.comment || null },
   });
   if (response.status === 401) redirectToLogin(await getLocale(), `/bookings/${bookingId}`);
-  if (!response.ok) return { error: errorKey(response.status, { 409: 'alreadyReviewed' }) };
+  if (!response.ok) return { error: errorKey(response.status, { 403: 'ownHotelReview', 409: 'alreadyReviewed' }) };
 
   // The page shows the review in place of the form.
   refresh();
