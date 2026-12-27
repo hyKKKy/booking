@@ -1,5 +1,7 @@
 import { expect, request, test } from '@playwright/test';
 
+import { pickDate } from './calendar';
+
 const API = process.env.E2E_API_URL ?? 'http://localhost:5183';
 const admin = { email: process.env.E2E_ADMIN_EMAIL, password: process.env.E2E_ADMIN_PASSWORD };
 const run = Date.now().toString(36);
@@ -30,8 +32,10 @@ test.beforeAll(async () => {
 test('a guest registers, books, pays and cancels', async ({ page, context }) => {
   await page.goto('/en');
   await page.getByRole('search').getByLabel('Where to').fill(city);
-  await page.getByLabel('Check-in').fill(isoDate(10));
-  await page.getByLabel('Check-out').fill(isoDate(12));
+  // Choosing the check-in moves the same calendar on to the check-out.
+  await page.getByRole('button', { name: 'Check-in' }).click();
+  await pickDate(page, isoDate(10));
+  await pickDate(page, isoDate(12));
   await page.getByRole('button', { name: 'Search' }).click();
 
   await page.getByRole('link', { name: `View: ${hotelName}, Double` }).click();

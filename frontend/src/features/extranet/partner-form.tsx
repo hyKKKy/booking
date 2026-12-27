@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useActionState, useId, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { DateField } from '@/components/ui/date-field';
 import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { cn } from '@/lib/utils';
@@ -84,6 +85,24 @@ export function PartnerForm({ action, hidden = {}, fields = [], submitLabel, con
             // React resets a form after its action, to these defaults.
             const value = state.values?.[field.name] ?? field.value ?? '';
             const wide = field.wide && 'sm:col-span-2';
+
+            if (field.type === 'date') {
+              return (
+                <DateField
+                  key={field.name}
+                  className={cn(wide)}
+                  label={field.label}
+                  name={field.name}
+                  min={field.min}
+                  max={field.max}
+                  required={!field.optional}
+                  defaultValue={value}
+                  resetKey={state}
+                  hint={field.hint}
+                  error={error}
+                />
+              );
+            }
 
             if (field.type !== 'select' && field.type !== 'textarea') {
               return (

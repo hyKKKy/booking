@@ -1,10 +1,10 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { earliestToday, addDays } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 
 import { MAX_GUESTS } from './params';
+import { StayDates } from './stay-dates';
 
 type Props = {
   defaults: { city?: string; checkIn?: string; checkOut?: string; guests?: number };
@@ -33,14 +33,7 @@ export function SearchForm({ defaults, action, className }: Props) {
           <input name="city" required minLength={2} maxLength={100} defaultValue={defaults.city} className={input} />
         </label>
       )}
-      <label className={cn(field, 'md:flex-1')}>
-        <span className="label-caps text-muted">{t('checkIn')}</span>
-        <input name="checkIn" type="date" required min={earliestToday()} defaultValue={defaults.checkIn} className={input} />
-      </label>
-      <label className={cn(field, 'md:flex-1')}>
-        <span className="label-caps text-muted">{t('checkOut')}</span>
-        <input name="checkOut" type="date" required min={addDays(earliestToday(), 1)} defaultValue={defaults.checkOut} className={input} />
-      </label>
+      <StayDates key={`${defaults.checkIn}-${defaults.checkOut}`} defaults={defaults} fieldClassName={cn(field, 'md:flex-1')} />
       <label className={cn(field, 'md:w-28 md:border-r-0')}>
         <span className="label-caps text-muted">{t('guests')}</span>
         <input name="guests" type="number" required min={1} max={MAX_GUESTS} defaultValue={defaults.guests ?? 2} className={input} />
