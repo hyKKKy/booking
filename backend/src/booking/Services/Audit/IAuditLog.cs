@@ -14,6 +14,11 @@ namespace booking.Services.Audit
             Guid? hotelId = null,
             string? details = null);
 
+        // Everything, as the platform's admins see it.
         Task<PagedResult<AuditEntryDto>> GetAsync(AuditFilter filter, PageQuery paging, CancellationToken cancellationToken);
+
+        // One hotel's trail as its owners see it: only the hotel's own people are named.
+        Task<PagedResult<AuditEntryDto>> GetForHotelAsync(
+            Guid hotelId, AuditFilter filter, PageQuery paging, CancellationToken cancellationToken);
     }
 }

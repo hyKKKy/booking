@@ -30,7 +30,8 @@ Who confirmed, cancelled, checked in or out a booking, created or changed a hote
 moderated a hotel or photo, changed a team or an invitation, and reset or changed a password is stored in
 `AuditEntries`. A record is added in the same transaction as the change it describes, so a change without its
 record (or the reverse) cannot be committed. Records hold field names and status changes, never values typed by
-users or email addresses. Admins read everything (`GET /api/audit`); a hotel's owners read that hotel's trail.
+users or email addresses. Admins read everything (`GET /api/audit`); a hotel's owners read that hotel's trail, where only current and removed members of its team are named: guests
+and platform staff appear without a name or id, and filtering by their id finds nothing.
 Rows are never updated or deleted by the application. Not recorded: guest bookings being created, payment events,
 and the system expiring holds. See `adr/0010-audit-trail.md`.
 
@@ -46,7 +47,8 @@ differs slightly, so timing can still tell). The link is a one-time token in the
 stays out of logs. Using it needs no sign-in, because the mailbox is the proof. It sets the password, confirms the
 address, ends a lockout, deletes any other open link and revokes every refresh token. That also takes back an
 address someone else registered. `change-password` needs the current password; wrong guesses count towards the
-same lockout as sign-in attempts. It revokes every refresh token and issues a new one for the caller. New passwords
+same lockout as sign-in attempts. It revokes every refresh token and issues a new one for the caller. A sign-in that was still checking the old
+password gets no session: the security stamp is compared again under the user's lock. New passwords
 follow the registration rules (`PasswordRules`). Access tokens already issued still work for up to 15 minutes.
 See `adr/0009-password-reset-and-change.md`.
 

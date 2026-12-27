@@ -5,6 +5,8 @@ Status: accepted.
 ## Decision
 - **Only after check-out, once per booking.** The booking is the proof of a real stay. The unique index on
   `Reviews.BookingId` enforces one review per stay, including for parallel requests; the service maps the violation to `409`.
+- **Not by the hotel's own people.** Ratings order search results, so current members and those removed from the
+  team (known from the audit trail) get `403`.
 - **Published at once, moderated afterwards.** An admin can hide a review; the row stays, so it can be restored
   and the audit trail refers to something real. Hidden reviews are left out of the list and the average.
 - **Average computed on read** from the visible rows. A denormalised counter would need to stay right across

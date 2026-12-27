@@ -133,8 +133,8 @@ namespace booking.Controllers
                 return Unauthorized(InvalidCredentials);
             }
 
-            var refreshToken = await _refreshTokens.IssueAsync(user.Id, cancellationToken);
-            return Ok(Tokens(user, refreshToken));
+            var refreshToken = await _refreshTokens.IssueAsync(user, cancellationToken);
+            return refreshToken == null ? Unauthorized(InvalidCredentials) : Ok(Tokens(user, refreshToken));
         }
 
         [HttpPost("refresh")]
@@ -268,8 +268,8 @@ namespace booking.Controllers
                 return Unauthorized();
             }
 
-            var refreshToken = await _refreshTokens.IssueAsync(user.Id, cancellationToken);
-            return Ok(Tokens(user, refreshToken));
+            var refreshToken = await _refreshTokens.IssueAsync(user, cancellationToken);
+            return refreshToken == null ? Unauthorized() : Ok(Tokens(user, refreshToken));
         }
 
         [Authorize]

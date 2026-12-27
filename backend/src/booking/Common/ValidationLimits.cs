@@ -1,6 +1,11 @@
 namespace booking.Common
 {
     // One place for the limits that DTO validation, the database column sizes and the tests share.
+    public static class RequestLimits
+    {
+        public const int BodyMaxBytes = 256 * 1024;
+    }
+
     public static class HotelLimits
     {
         public const int NameMin = 2;

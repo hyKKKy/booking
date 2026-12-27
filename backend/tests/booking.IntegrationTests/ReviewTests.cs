@@ -52,6 +52,34 @@ namespace booking.IntegrationTests
         }
 
         [Theory]
+        [InlineData(MemberRole.Owner)]
+        [InlineData(MemberRole.Manager)]
+        public async Task TheHotelsTeamCannotReviewItsOwnHotel(MemberRole role)
+        {
+            var (guest, booking, room) = await StayAsync();
+            await Data.AddMemberAsync(room.HotelId, guest, role);
+
+            var response = await ReviewAsync(Fixture.CreateClientFor(guest), booking.Id, 5);
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.False(await Fixture.WithDbAsync(c => c.Reviews.AnyAsync(Ct)));
+        }
+
+        [Fact]
+        public async Task LeavingTheTeamDoesNotAllowReviewingTheHotel()
+        {
+            var (guest, booking, room) = await StayAsync();
+            var owner = await Data.AddUserAsync();
+            await Data.AddMemberAsync(room.HotelId, owner);
+            await Data.AddMemberAsync(room.HotelId, guest, MemberRole.Manager);
+            await Fixture.CreateClientFor(owner).DeleteAsync($"/api/hotels/{room.HotelId}/members/{guest.Id}", Ct);
+
+            var response = await ReviewAsync(Fixture.CreateClientFor(guest), booking.Id, 5);
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        [Theory]
         [InlineData(Status.Confirmed)]
         [InlineData(Status.CheckedIn)]
         [InlineData(Status.Cancelled)]

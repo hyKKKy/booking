@@ -35,5 +35,6 @@
   "wrongPassword": "The current password is wrong",
   "alreadyReviewed": "This stay has already been reviewed",
   "cannotReview": "A stay can be reviewed after check-out",
+  "ownHotelReview": "A hotel's team cannot review their own hotel",
   "favoritesFull": "You can save at most 200 properties"
 }

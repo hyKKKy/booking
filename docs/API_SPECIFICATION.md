@@ -46,7 +46,7 @@ The search endpoint is not paginated; it returns at most 100 results.
 | `POST /api/auth/logout-all` | signed-in user | `204` | `401` |
 | `GET /api/auth/me` | signed-in user | `200` + user, with `emailConfirmed` | `401`, `404` user no longer exists |
 | `POST /api/auth/email-confirmation` | signed-in user | `204`, a new link is emailed (nothing if already confirmed) | `401`, `409` 5 links already sent to the address today |
-| `POST /api/bookings/{id}/review` | the guest of a checked-out booking, `{ "rating" 1-5, "comment" up to 1000 }` | `201` + review | `400` invalid, `401`, `404` not the caller's booking, `409` not checked out, or already reviewed |
+| `POST /api/bookings/{id}/review` | the guest of a checked-out booking, `{ "rating" 1-5, "comment" up to 1000 }` | `201` + review | `400` invalid, `401`, `403` the caller is or was in the hotel's team, `404` not the caller's booking, `409` not checked out, or already reviewed |
 | `GET /api/bookings/{id}/review` | the guest | `200` + review | `401`, `404` none, or not the caller's booking |
 | `GET /api/hotels/{hotelId}/reviews`, `.../reviews/summary` | anyone for a public hotel; its team and admins otherwise | `200` + visible reviews (newest first, first name only, `X-Total-Count`) / `{ count, average }` | `404` |
 | `POST /api/reviews/{id}/hide`, `/restore` | admin | `204` | `401`, `403`, `404`, `409` already in that state |
@@ -55,7 +55,7 @@ The search endpoint is not paginated; it returns at most 100 results.
 | `PUT /api/favorites/{hotelId}` | signed-in user | `204` (also if already saved) | `401`, `404` hotel missing or not public, `409` 200 saved already |
 | `DELETE /api/favorites/{hotelId}` | signed-in user | `204` (also if not saved) | `401` |
 | `GET /api/audit` | admin; query `hotelId`, `actorUserId`, `action`, `from`, `to`, paging | `200` + entries, newest first, `X-Total-Count` | `401`, `403` |
-| `GET /api/hotels/{hotelId}/audit` | an owner of the hotel, or an admin; same filters (the route decides the hotel) | `200` + entries | `401`, `403` manager, `404` not a member |
+| `GET /api/hotels/{hotelId}/audit` | an owner of the hotel, or an admin; same filters (the route decides the hotel) | `200` + entries; people outside the hotel's team have no name or id, and `actorUserId` finds only team members | `401`, `403` manager, `404` not a member |
 | `POST /api/auth/forgot-password` | anyone, `{ "email" }` | `204` for every address, registered or not; a link is emailed to a registered one | `400` missing or oversized value |
 | `POST /api/auth/reset-password` | anyone with the emailed link, `{ "token", "newPassword" }` | `204`; the link works once, for 1 hour | `400` wrong, used or expired link, or a password that breaks the rules |
 | `POST /api/auth/change-password` | signed-in user, `{ "currentPassword", "newPassword" }` | `200` + new tokens (every session is ended, a new one starts) | `400` wrong current password or invalid new one, `401` |

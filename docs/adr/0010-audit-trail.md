@@ -16,7 +16,8 @@ and moderation could not be reconstructed.
   change. Paths that change data with one statement open a transaction and save the record inside it.
 - **No personal data.** Details are field names and status changes. Email addresses and typed text stay out, so the
   table can be read by hotel owners and kept without a retention scheme for personal data.
-- **Two views.** Admins read all; owners read their hotel's trail (managers do not: it shows who did what in the team).
+- **Two views.** Admins read all; owners read their hotel's trail (managers do not: it shows who did what in the team). The owners' view names the team only, because a guest who
+  cancels also appears in the trail.
 
 ## Consequences
 - A new action that forgets to call `Record` is silently missing; the tests cover the actions listed in

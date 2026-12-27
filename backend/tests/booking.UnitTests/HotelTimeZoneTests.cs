@@ -6,6 +6,16 @@ namespace booking.UnitTests
     public class HotelTimeZoneTests
     {
         [Theory]
+        [InlineData("../../etc/passwd")]
+        [InlineData("/etc/localtime")]
+        [InlineData("C:\\Windows\\win.ini")]
+        [InlineData("Europe/Nowhere")]
+        public void IsValid_RefusesPathsAndUnknownNames(string id) => Assert.False(HotelTimeZone.IsValid(id));
+
+        [Fact]
+        public void IsValid_RefusesAnOverlongName() => Assert.False(HotelTimeZone.IsValid(new string('a', 100_000)));
+
+        [Theory]
         [InlineData("UTC", 2030, 3, 10)]
         [InlineData("Pacific/Kiritimati", 2030, 3, 11)]
         [InlineData("Pacific/Pago_Pago", 2030, 3, 10)]

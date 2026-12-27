@@ -46,8 +46,7 @@ namespace booking.Controllers
                 return this.ToProblem(allowed.Error!);
             }
 
-            // The route decides the hotel, whatever the query string says.
-            return this.PagedOk(await audit.GetAsync(filter with { HotelId = hotelId }, paging, cancellationToken));
+            return this.PagedOk(await audit.GetForHotelAsync(hotelId, filter, paging, cancellationToken));
         }
     }
 }

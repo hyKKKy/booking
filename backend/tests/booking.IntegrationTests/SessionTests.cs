@@ -4,7 +4,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using booking.DTOs.Auth;
 using booking.IntegrationTests.Infrastructure;
+using booking.Services.Auth;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace booking.IntegrationTests
 {
@@ -40,6 +42,22 @@ namespace booking.IntegrationTests
             var client = Client;
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             return (await client.GetAsync("/api/auth/me", Ct)).StatusCode;
+        }
+
+        [Fact]
+        public async Task APasswordChangedWhileSigningIn_LeavesNoNewSession()
+        {
+            await RegisterAsync();
+            // The user as the sign-in read it, before a reset renewed the stamp in the database.
+            var checkedUser = await Fixture.WithDbAsync(c => c.Users.AsNoTracking().SingleAsync(u => u.Email == Email, Ct));
+            await Fixture.WithDbAsync(c => c.Users.ExecuteUpdateAsync(
+                set => set.SetProperty(u => u.SecurityStamp, Guid.NewGuid().ToString()), Ct));
+            using var scope = Fixture.Services.CreateScope();
+
+            var token = await scope.ServiceProvider.GetRequiredService<IRefreshTokenService>().IssueAsync(checkedUser, Ct);
+
+            Assert.Null(token);
+            Assert.False(await Fixture.WithDbAsync(c => c.RefreshTokens.AnyAsync(Ct)));
         }
 
         [Fact]
