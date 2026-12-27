@@ -110,6 +110,44 @@ namespace booking.IntegrationTests
         }
 
         [Fact]
+        public async Task AHotelsTrailNamesItsTeamOnly()
+        {
+            var owner = await Data.AddUserAsync();
+            var guest = await Data.AddUserAsync();
+            var room = await Data.AddRoomTypeAsync();
+            await Data.AddMemberAsync(room.HotelId, owner);
+            var booking = await Data.AddBookingAsync(guest, room.Id, Today.AddDays(5), Today.AddDays(7));
+            await Fixture.CreateClientFor(guest).PostAsync($"/api/bookings/{booking.Id}/cancel", null, Ct);
+            var from = Today.AddDays(10);
+            var ownerClient = Fixture.CreateClientFor(owner);
+            await ownerClient.PutAsJsonAsync($"/api/roomtypes/{room.Id}/prices", new { from, to = from.AddDays(1), price = 150m }, Ct);
+            var path = $"/api/hotels/{room.HotelId}/audit";
+
+            var trail = await ownerClient.GetFromJsonAsync<List<AuditEntryDto>>(path, Ct);
+            var byGuest = await ownerClient.GetFromJsonAsync<List<AuditEntryDto>>($"{path}?actorUserId={guest.Id}", Ct);
+            var forAdmin = await Fixture.CreateClientFor(await Data.AddAdminAsync())
+                .GetFromJsonAsync<List<AuditEntryDto>>($"/api/audit?actorUserId={guest.Id}", Ct);
+
+            var cancelled = Assert.Single(trail!, e => e.Action == AuditActions.BookingCancelled);
+            Assert.Null(cancelled.ActorUserId);
+            Assert.Null(cancelled.ActorName);
+            var priced = Assert.Single(trail!, e => e.Action == AuditActions.PricesSet);
+            Assert.Equal((owner.Id, owner.Name), (priced.ActorUserId!.Value, priced.ActorName));
+            Assert.Empty(byGuest!);
+            Assert.Equal(guest.Id, Assert.Single(forAdmin!).ActorUserId);
+        }
+
+        [Fact]
+        public async Task DateFiltersAcceptAnyOffset()
+        {
+            var admin = Fixture.CreateClientFor(await Data.AddAdminAsync());
+
+            var response = await admin.GetAsync("/api/audit?from=2026-12-01T00:00:00%2B02:00&to=2030-01-01T00:00:00-05:00", Ct);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        [Fact]
         public async Task OwnersReadTheirHotelsTrail_OthersDoNot_AdminsReadEverything()
         {
             var owner = await Data.AddUserAsync();
