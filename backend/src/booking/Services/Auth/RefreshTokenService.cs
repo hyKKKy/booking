@@ -14,11 +14,23 @@ namespace booking.Services.Auth
         TimeProvider timeProvider,
         ILogger<RefreshTokenService> logger) : IRefreshTokenService
     {
-        public async Task<string> IssueAsync(Guid userId, CancellationToken cancellationToken)
+        public async Task<string?> IssueAsync(User user, CancellationToken cancellationToken)
         {
+            var userId = user.Id;
             var now = timeProvider.GetUtcNow();
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
             await LockUserAsync(userId, cancellationToken);
+
+            // A password reset or change renews the stamp. One that finished while this login was checking
+            // the old password must not be followed by a new session.
+            var stamp = await context.Users
+                .Where(u => u.Id == userId)
+                .Select(u => u.SecurityStamp)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (stamp != user.SecurityStamp)
+            {
+                return null;
+            }
 
             // Old rows of this user are of no use any more; this keeps the table small.
             await context.RefreshTokens
